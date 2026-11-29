@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeu « Qui fait quoi sur le site ? » — en ligne</title>
+<style>
+:root{--navy:#1f2a5c;--navy2:#33427f;--bg:#f6f7fb;--card:#fff;--line:#d9dde8;--muted:#5f6476;
+--act:#e6f1fb;--actb:#185fa5;--mis:#faeeda;--misb:#ba7517;--pos:#f1efe8;--posb:#888780;
+--axa:#e1f5ee;--axab:#0f6e56;--ok:#e7f4e4;--okb:#3b6d11;--ko:#fcebeb;--kob:#a32d2d;--deb:#fff6e6;--debb:#ba7517}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:#1d2233;font-size:15px;line-height:1.45}
+header{background:var(--navy);color:#fff;padding:14px 22px}
+header .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#f2b65a}
+header h1{margin:4px 0 2px;font-size:22px;font-weight:600}
+header p{margin:0;color:#cfd5ec;font-size:13px}
+.steps{display:flex;gap:6px;padding:12px 22px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.step{padding:6px 12px;border-radius:20px;border:1px solid var(--line);font-size:13px;color:var(--muted);background:#fff;cursor:pointer}
+.step.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.step.done{border-color:var(--okb);color:var(--okb)}
+.timer{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.timer b{font-variant-numeric:tabular-nums;font-size:16px;color:var(--navy);min-width:48px;text-align:right}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--navy);background:#fff;color:var(--navy);padding:7px 14px}
+button.primary{background:var(--navy);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+main{padding:18px 22px 40px;max-width:1280px;margin:0 auto}
+.consigne{background:#fff;border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:0;padding:10px 14px;margin-bottom:14px}
+.consigne b{color:var(--navy)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;align-items:center}
+.score{font-weight:600;color:var(--navy);margin-left:6px}
+.grid2{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+h2{font-size:15px;color:var(--navy);margin:0 0 8px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+.row{display:grid;grid-template-columns:170px 1fr;gap:8px;align-items:stretch;margin-bottom:7px}
+.actor{background:var(--act);border:1px solid var(--actb);color:#0c447c;border-radius:7px;padding:7px 9px;font-weight:600;font-size:13px;display:flex;align-items:center}
+.actor.axa{background:var(--axa);border-color:var(--axab);color:#085041}
+.slot{min-height:42px;border:1.5px dashed #b8bfd3;border-radius:7px;padding:3px;display:flex;align-items:stretch;background:#fafbfe;transition:background .15s}
+.slot.hot{background:#eef2ff;border-color:var(--navy2)}
+.slot.ok{border-style:solid;border-color:var(--okb);background:var(--ok)}
+.slot.ko{border-style:solid;border-color:var(--kob);background:var(--ko)}
+.slot .ph{color:#9aa0b3;font-size:12px;align-self:center;padding-left:6px}
+.card{border-radius:7px;padding:6px 9px;font-size:13px;cursor:grab;user-select:none;width:100%}
+.card.sel{outline:3px solid var(--navy2);outline-offset:1px}
+.mission{background:var(--mis);border:1px solid var(--misb);color:#4a2a05}
+.mission .id{font-weight:700;color:#854f0b;margin-right:4px}
+.posture{background:var(--pos);border:1px solid var(--posb);color:#2c2c2a;font-weight:700;text-align:center;letter-spacing:.02em}
+.posture.cons{background:var(--axa);border-color:var(--axab);color:#085041}
+.pool{display:flex;flex-direction:column;gap:6px;min-height:60px}
+.pool.wrap{flex-direction:row;flex-wrap:wrap}
+.pool.wrap .card{width:auto}
+.trash{margin-top:12px;border:1.5px dashed var(--kob);border-radius:10px;padding:8px;background:#fffafa;min-height:70px}
+.trash h2{color:var(--kob)}
+.trash .pool{min-height:30px}
+.trash.hot{background:#fdeaea}
+.fb{font-size:12px;margin-top:3px;color:var(--kob)}
+.fb.good{color:var(--okb)}
+/* manche 2 */
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.pair{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px}
+.pair .mission{cursor:default;font-size:12px}
+/* manche 3 */
+.frise{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(max-width:900px){.frise{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.col{background:#fff;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:300px}
+.col.z6{border-style:dashed}
+.col .hd{background:#eef2fa;border-bottom:1px solid var(--line);border-radius:10px 10px 0 0;padding:8px;text-align:center;color:var(--navy);font-weight:700;font-size:13px;min-height:52px;display:flex;flex-direction:column;justify-content:center}
+.col .hd small{font-weight:400;color:var(--muted);font-size:11px}
+.col .body{flex:1;padding:6px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.col.hot .body{background:#eef2ff}
+.chip{background:var(--mis);border:1px solid var(--misb);color:#4a2a05;border-radius:6px;padding:4px 6px;font-size:12px;text-align:center;cursor:pointer;user-select:none}
+.chip.axa{background:var(--axa);border-color:var(--axab);color:#085041;font-weight:600}
+.chip.ok{background:var(--ok);border-color:var(--okb);color:#27500a}
+.chip.deb{background:var(--deb);border:1px dashed var(--debb);color:#633806;font-style:italic}
+.chip.extra{background:#fff;border:1px dashed var(--kob);color:var(--kob)}
+.chip.miss{background:#fff;border:1px dashed var(--okb);color:var(--okb);opacity:.85;cursor:default}
+.reserve{display:flex;flex-wrap:wrap;gap:6px}
+.rchip{background:var(--mis);border:1px solid var(--misb);border-radius:6px;padding:5px 8px;font-size:12.5px;cursor:pointer;user-select:none;display:flex;gap:6px;align-items:center}
+.rchip.axa{background:var(--axa);border-color:var(--axab)}
+.rchip .n{background:#fff;border-radius:10px;padding:0 6px;font-size:11px;color:var(--muted)}
+.rchip.sel{outline:3px solid var(--navy2)}
+.rchip.empty{opacity:.4}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.sw{width:18px;height:12px;border-radius:3px;display:inline-block}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.bilan .blk{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.bilan h2{margin-bottom:4px}
+.bilan ul{margin:6px 0 0 18px;padding:0}
+.hide{display:none}
+.group{display:flex;gap:8px;align-items:center;font-size:13px}
+.group input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:180px}
+</style>
+</head>
+<body>
+<header>
+  <div class="k">Formation « Visite de chantier » — AXA France / CECYS</div>
+  <h1>Jeu « Qui fait quoi sur le site ? »</h1>
+  <p>Version en ligne — 3 manches de 10 minutes. Cliquez sur une carte puis sur l'emplacement voulu, ou glissez-la. Cliquez une carte posée pour la reprendre.</p>
+</header>
+<div class="steps" id="steps"></div>
+<main id="main"></main>
+
+<script>
+const ACTORS=[
+ {id:"A1",n:"Maître d'ouvrage",s:"MOA",m:"M9",p:"Je décide"},
+ {id:"A2",n:"Maître d'œuvre",s:"MOE",m:"M15",p:"Je décide"},
+ {id:"A3",n:"Coordonnateur SPS",s:"CSPS",m:"M4",p:"Je coordonne"},
+ {id:"A4",n:"Bureau de contrôle",s:"Bureau de contrôle",m:"M6",p:"Je contrôle"},
+ {id:"A5",n:"Entreprises (titulaire, sous-traitants)",s:"Entreprises",m:"M11",p:"J'exécute"},
+ {id:"A6",n:"Installateur sprinkler",s:"Inst. sprinkler",m:"M1",p:"J'exécute"},
+ {id:"A7",n:"Exploitant (l'assuré)",s:"Exploitant",m:"M7",p:"Je décide"},
+ {id:"A8",n:"Commission de sécurité",s:"Commission sécu.",m:"M10",p:"Je contrôle"},
+ {id:"A9",n:"Maire",s:"Maire",m:"M3",p:"Je décide"},
+ {id:"A10",n:"Organisme certificateur",s:"Certificateur",m:"M12",p:"Je contrôle"},
+ {id:"A11",n:"Inspecteur du travail",s:"Inspecteur trav.",m:"M14",p:"Je contrôle"},
+ {id:"A12",n:"Ingénieur prévention AXA",s:"Ingénieur AXA",m:"M5",p:"Je conseille"}];
+const MISSIONS={
+ M1:"« Je monte l'installation sprinkler et je réalise les essais : épreuve, débit, vidange. »",
+ M2:"« Je suis présent pour l'assureur et je peux ordonner l'arrêt d'exploitation du site. »",
+ M3:"« J'autorise l'ouverture de l'ERP au public, après avis de la commission. »",
+ M4:"« J'organise la prévention entre les entreprises. Je rédige le PGC et je tiens le registre-journal. »",
+ M5:"« Je visite pour le compte de l'assureur. J'émets des avis techniques et je peux ajourner une phase. Je ne manipule rien. »",
+ M6:"« Je donne au maître d'ouvrage des avis sur la solidité de l'ouvrage et la sécurité des personnes. »",
+ M7:"« J'accueille les entreprises extérieures sur mon site et j'établis le plan de prévention avec elles. »",
+ M8:"« Puisque je suis là pour l'assureur, j'ouvre la vanne pour lancer l'essai. »",
+ M9:"« Je commande l'opération et je la finance. Je désigne le coordonnateur SPS quand il est requis. »",
+ M10:"« Je visite l'ERP et j'émets un avis sur la sécurité incendie et l'évacuation. »",
+ M11:"« Je réalise les travaux de mon lot. J'établis mon PPSPS avant d'intervenir. »",
+ M12:"« Je vérifie la conformité de l'installation à un référentiel et je délivre le certificat. »",
+ M13:"« Pour l'assureur, je délivre l'attestation de conformité de l'installation sprinkler. »",
+ M14:"« Je contrôle l'application du Code du travail. Je peux arrêter temporairement certains travaux en cas de danger grave et imminent. »",
+ M15:"« Je conçois le projet et je dirige l'exécution des travaux pour le maître d'ouvrage. »"};
+const TRAPS={M2:"L'assureur n'a aucun pouvoir d'arrêt d'exploitation ; il peut ajourner une phase.",
+ M8:"L'ingénieur AXA ne manipule rien ; les essais sont réalisés par l'installateur.",
+ M13:"L'assureur émet un avis technique ; le certificat relève de l'organisme certificateur (M12)."};
+const POSTURES=["Je décide","Je décide","Je décide","Je décide","Je coordonne","Je contrôle","Je contrôle","Je contrôle","Je contrôle","J'exécute","J'exécute","Je conseille"];
+const PHASES=[{k:"C",t:"Conception"},{k:"GO",t:"Réalisation",s:"gros œuvre"},{k:"SO",t:"Réalisation",s:"second œuvre / équipements techniques"},{k:"E",t:"Essais"},{k:"R",t:"Réception"},{k:"Z6",t:"Zone 6 — Non programmé",s:"je vérifie ses écrits"}];
+const KEY={A1:{f:"C GO SO E R"},A2:{f:"C GO SO E R"},A3:{f:"C GO SO",d:"R"},A4:{f:"C GO SO E R"},A5:{f:"GO SO"},A6:{f:"SO E",d:"R"},
+ A7:{f:"R",d:"C GO SO E"},A8:{f:"Z6"},A9:{f:"Z6"},A10:{f:"E R"},A11:{f:"Z6"},A12:{f:"C GO SO E R"}};
+for(const k in KEY){KEY[k].f=KEY[k].f.split(" ");KEY[k].d=KEY[k].d?KEY[k].d.split(" "):[]}
+
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const S={step:0,done:[false,false,false],
+ m1:{slots:{},trash:[],pool:shuffle(Object.keys(MISSIONS)),checked:false,score:null},
+ m2:{slots:{},pool:shuffle(POSTURES.map((p,i)=>p+"#"+i)),checked:false,score:null},
+ m3:{cols:{C:[],GO:[],SO:[],E:[],R:[],Z6:[]},checked:false,score:null},
+ sel:null};
+const $=s=>document.querySelector(s);
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+/* ---------- timer ---------- */
+let tLeft=600,tRun=null;
+function tShow(){const b=$("#tval");if(b)b.textContent=Math.floor(tLeft/60)+":"+String(tLeft%60).padStart(2,"0")}
+function tToggle(){if(tRun){clearInterval(tRun);tRun=null}else{tRun=setInterval(()=>{if(tLeft>0){tLeft--;tShow()}else{clearInterval(tRun);tRun=null}},1000)}renderSteps()}
+function tReset(){if(tRun){clearInterval(tRun);tRun=null}tLeft=600;tShow();renderSteps()}
+
+function renderSteps(){
+ const st=$("#steps");st.innerHTML="";
+ ["Manche 1 — Qui suis-je ?","Manche 2 — Posture","Manche 3 — Frise des phases","Bilan"].forEach((t,i)=>{
+  const b=el("div","step"+(S.step===i?" on":"")+(i<3&&S.done[i]?" done":""),(i<3&&S.done[i]?"✓ ":"")+t);
+  b.onclick=()=>{if(i===0||S.done[i-1]||i<=S.step){S.step=i;S.sel=null;render()}};st.appendChild(b)});
+ const g=el("div","group",'Groupe&nbsp;<input id="grp" placeholder="Nom du sous-groupe">');st.appendChild(g);
+ const gi=g.querySelector("input");gi.value=S.group||"";gi.oninput=e=>S.group=e.target.value;
+ const t=el("div","timer",'Chrono <b id="tval"></b>');
+ const b1=el("button",null,tRun?"Pause":"Démarrer");b1.onclick=tToggle;
+ const b2=el("button",null,"10 min");b2.onclick=tReset;t.append(b1,b2);st.appendChild(t);tShow();
+}
+
+/* ---------- generic select / drag ---------- */
+function makeCard(node,payload){
+ node.draggable=true;
+ node.addEventListener("dragstart",e=>{S.sel=payload;e.dataTransfer.setData("text/plain","x")});
+ node.addEventListener("click",e=>{if(S.sel&&payload.from!=="pool"&&payload.from!=="reserve"&&S.sel.id!==payload.id)return;e.stopPropagation();if(payload.from!=="pool"&&payload.from!=="reserve"){payload.back();S.sel=null;render();return}
+  S.sel=(S.sel&&S.sel.id===payload.id&&S.sel.from===payload.from)?null:payload;render()});
+ if(S.sel&&S.sel.id===payload.id&&S.sel.from===payload.from)node.classList.add("sel");
+ return node}
+function makeTarget(node,onPlace){
+ node.addEventListener("dragover",e=>{e.preventDefault();node.classList.add("hot")});
+ node.addEventListener("dragleave",()=>node.classList.remove("hot"));
+ node.addEventListener("drop",e=>{e.preventDefault();node.classList.remove("hot");if(S.sel){onPlace(S.sel);S.sel=null;render()}});
+ node.addEventListener("click",()=>{if(S.sel){onPlace(S.sel);S.sel=null;render()}});
+ return node}
+
+/* ---------- Manche 1 ---------- */
+function m1Remove(mid){const m=S.m1;m.pool=m.pool.filter(x=>x!==mid);m.trash=m.trash.filter(x=>x!==mid);for(const a in m.slots)if(m.slots[a]===mid)delete m.slots[a]}
+function m1Card(mid,from,back){
+ const c=el("div","card mission",'<span class="id">'+mid+'</span>'+esc(MISSIONS[mid])+' <i style="color:#854f0b">Qui suis-je ?</i>');
+ return makeCard(c,{id:mid,from,back})}
+function renderM1(){
+ const m=S.m1,M=$("#main");M.innerHTML="";
+ M.appendChild(el("div","consigne","<b>Manche 1 — 10 min.</b> Lisez chaque carte Mission à voix haute (« Qui suis-je ? ») et associez-la à une carte Acteur. Trois cartes ne correspondent à aucun acteur : déposez-les dans « Cartes écartées »."));
+ const g=el("div","grid2");
+ const L=el("div","panel");L.appendChild(el("h2",null,"Acteurs"));
+ ACTORS.forEach(a=>{
+  const r=el("div","row");r.appendChild(el("div","actor"+(a.id==="A12"?" axa":""),a.id+" · "+esc(a.n)));
+  const slot=el("div","slot");const mid=m.slots[a.id];
+  if(mid){slot.appendChild(m1Card(mid,"slot",()=>{delete m.slots[a.id];m.pool.push(mid);m.checked=false}))}
+  else slot.appendChild(el("span","ph","Déposer une carte Mission"));
+  if(m.checked&&mid){slot.classList.add(mid===a.m?"ok":"ko")}
+  makeTarget(slot,sel=>{m1Remove(sel.id);if(m.slots[a.id])m.pool.push(m.slots[a.id]);m.slots[a.id]=sel.id;m.checked=false});
+  const wrap=el("div");wrap.appendChild(slot);
+  if(m.checked&&mid&&mid!==a.m)wrap.appendChild(el("div","fb",TRAPS[mid]?"Carte piège : "+TRAPS[mid]:"Ce n'est pas la mission de cet acteur."));
+  r.appendChild(wrap);L.appendChild(r)});
+ const R=el("div");
+ const P=el("div","panel");P.appendChild(el("h2",null,"Cartes Mission à placer ("+m.pool.length+")"));
+ const pool=el("div","pool");m.pool.forEach(mid=>pool.appendChild(m1Card(mid,"pool")));
+ if(!m.pool.length)pool.appendChild(el("div","note","Toutes les cartes sont placées."));
+ makeTarget(P,sel=>{if(sel.from!=="pool"){m1Remove(sel.id);m.pool.push(sel.id);m.checked=false}});
+ P.appendChild(pool);R.appendChild(P);
+ const T=el("div","trash");T.appendChild(el("h2",null,"Cartes écartées (ne correspondent à personne)"));
+ const tp=el("div","pool");m.trash.forEach(mid=>{const c=m1Card(mid,"trash",()=>{m.trash=m.trash.filter(x=>x!==mid);m.pool.push(mid);m.checked=false});
+  if(m.checked)c.style.outline="2px solid "+(TRAPS[mid]?"var(--okb)":"var(--kob)");tp.appendChild(c);
+  if(m.checked&&!TRAPS[mid])tp.appendChild(el("div","fb","Cette carte correspond bien à un acteur."))});
+ makeTarget(T,sel=>{m1Remove(sel.id);m.trash.push(sel.id);m.checked=false});
+ T.appendChild(tp);R.appendChild(T);
+ g.append(L,R);M.appendChild(g);
+ const bar=el("div","bar");
+ const v=el("button","primary","Vérifier");v.onclick=()=>{m.checked=true;
+  let ok=0;ACTORS.forEach(a=>{if(m.slots[a.id]===a.m)ok++});let tr=m.trash.filter(x=>TRAPS[x]).length;
+  m.score={ok,tr};render()};
+ const c=el("button",null,"Afficher la correction");c.onclick=()=>{if(!m.score){let ok=0;ACTORS.forEach(a=>{if(m.slots[a.id]===a.m)ok++});m.score={ok,tr:m.trash.filter(x=>TRAPS[x]).length}}m.slots={};ACTORS.forEach(a=>m.slots[a.id]=a.m);m.trash=Object.keys(TRAPS);m.pool=[];m.checked=true;m.corr=true;render()};
+ const n=el("button",null,"Manche suivante →");n.disabled=!m.checked;n.onclick=()=>{S.done[0]=true;S.step=1;tReset();render()};
+ bar.append(v,c,n);
+ if(m.checked&&m.score)bar.appendChild(el("span","score",(m.corr?"Correction affichée — ":"")+"Paires justes : "+m.score.ok+"/12 · Pièges écartés : "+m.score.tr+"/3"));
+ M.appendChild(bar);
+ if(m.checked)M.appendChild(el("div","note","La manche 2 repart des paires correctes, pour ne pas propager une erreur de la manche 1."));
+}
+
+/* ---------- Manche 2 ---------- */
+const ptxt=x=>x.split("#")[0];
+function m2Card(pid,from,back){const t=ptxt(pid);const c=el("div","card posture"+(t==="Je conseille"?" cons":""),t.toUpperCase());return makeCard(c,{id:pid,from,back})}
+function m2Remove(pid){const m=S.m2;m.pool=m.pool.filter(x=>x!==pid);for(const a in m.slots)if(m.slots[a]===pid)delete m.slots[a]}
+function renderM2(){
+ const m=S.m2,M=$("#main");M.innerHTML="";
+ M.appendChild(el("div","consigne","<b>Manche 2 — 10 min.</b> Posez sur chaque paire l'étiquette de posture : je décide, je coordonne, je contrôle, j'exécute ou je conseille. Il y a exactement 12 étiquettes pour 12 paires."));
+ const P=el("div","panel");P.appendChild(el("h2",null,"Étiquettes de posture ("+m.pool.length+")"));
+ const pool=el("div","pool wrap");m.pool.forEach(pid=>pool.appendChild(m2Card(pid,"pool")));
+ makeTarget(P,sel=>{if(sel.from!=="pool"){m2Remove(sel.id);m.pool.push(sel.id);m.checked=false}});
+ P.appendChild(pool);M.appendChild(P);M.appendChild(el("div",null,"&nbsp;"));
+ const g=el("div","pairs");
+ ACTORS.forEach(a=>{
+  const p=el("div","pair");p.appendChild(el("div","actor"+(a.id==="A12"?" axa":""),a.id+" · "+esc(a.n)));
+  p.appendChild(el("div","card mission",'<span class="id">'+a.m+'</span>'+esc(MISSIONS[a.m])));
+  const slot=el("div","slot");const pid=m.slots[a.id];
+  if(pid)slot.appendChild(m2Card(pid,"slot",()=>{delete m.slots[a.id];m.pool.push(pid);m.checked=false}));
+  else slot.appendChild(el("span","ph","Déposer une étiquette"));
+  if(m.checked&&pid)slot.classList.add(ptxt(pid)===a.p?"ok":"ko");
+  makeTarget(slot,sel=>{m2Remove(sel.id);if(m.slots[a.id])m.pool.push(m.slots[a.id]);m.slots[a.id]=sel.id;m.checked=false});
+  p.appendChild(slot);
+  if(m.checked&&pid&&ptxt(pid)!==a.p)p.appendChild(el("div","fb","Attendu : « "+a.p.toLowerCase()+" »"));
+  g.appendChild(p)});
+ M.appendChild(g);
+ const bar=el("div","bar");
+ const v=el("button","primary","Vérifier");v.onclick=()=>{m.checked=true;let ok=0;ACTORS.forEach(a=>{if(m.slots[a.id]&&ptxt(m.slots[a.id])===a.p)ok++});m.score=ok;render()};
+ const c=el("button",null,"Afficher la correction");c.onclick=()=>{if(m.score==null){let ok=0;ACTORS.forEach(a=>{if(m.slots[a.id]&&ptxt(m.slots[a.id])===a.p)ok++});m.score=ok}const left=POSTURES.map((p,i)=>p+"#"+i);m.slots={};ACTORS.forEach(a=>{const i=left.findIndex(x=>ptxt(x)===a.p);m.slots[a.id]=left.splice(i,1)[0]});m.pool=[];m.checked=true;if(m.score==null)m.score=0;m.corr=true;render()};
+ const n=el("button",null,"Manche suivante →");n.disabled=!m.checked;n.onclick=()=>{S.done[1]=true;S.step=2;tReset();render()};
+ bar.append(v,c,n);
+ if(m.checked)bar.appendChild(el("span","score",(m.corr?"Correction affichée — ":"")+"Postures justes : "+m.score+"/12"));
+ M.appendChild(bar);
+ if(m.checked)M.appendChild(el("div","note","Bilan des postures : 4 « je décide » · 1 « je coordonne » · 4 « je contrôle » · 2 « j'exécute » · un seul « je conseille » : l'ingénieur AXA. Ses écrits doivent rester dans ce périmètre."));
+}
+
+/* ---------- Manche 3 ---------- */
+function used(aid){let n=0;for(const k in S.m3.cols)if(S.m3.cols[k].includes(aid))n++;return n}
+function renderM3(){
+ const m=S.m3,M=$("#main");M.innerHTML="";
+ M.appendChild(el("div","consigne","<b>Manche 3 — 10 min.</b> Placez chaque acteur sous <b>chaque</b> phase où l'ingénieur AXA le rencontre : un acteur présent à plusieurs phases est placé plusieurs fois (5 étiquettes par acteur). Les acteurs que l'on ne rencontre pas, mais dont on vérifie les écrits, vont en Zone 6. Sélectionnez un acteur dans la réserve, puis cliquez sur les colonnes voulues."));
+ const P=el("div","panel");P.appendChild(el("h2",null,"Réserve d'étiquettes-acteurs"));
+ const rs=el("div","reserve");
+ ACTORS.forEach(a=>{const left=5-used(a.id);
+  const c=el("div","rchip"+(a.id==="A12"?" axa":"")+(left<=0?" empty":""),esc(a.s)+' <span class="n">×'+left+'</span>');
+  c.title=a.n;
+  makeCard(c,{id:a.id,from:"reserve"});rs.appendChild(c)});
+ P.appendChild(rs);M.appendChild(P);
+ const F=el("div","frise");
+ PHASES.forEach(ph=>{
+  const col=el("div","col"+(ph.k==="Z6"?" z6":""));
+  col.appendChild(el("div","hd",esc(ph.t)+(ph.s?"<small>"+esc(ph.s)+"</small>":"")));
+  const body=el("div","body");
+  const list=m.cols[ph.k];
+  ACTORS.forEach(a=>{
+   const inCol=list.includes(a.id);const K=KEY[a.id];const firm=K.f.includes(ph.k),deb=K.d.includes(ph.k);
+   if(inCol){
+    let cls="chip"+(a.id==="A12"?" axa":"");let lab=a.s;
+    if(m.checked){if(firm)cls="chip ok"+(a.id==="A12"?" axa":"");else if(deb){cls="chip deb";lab+=" — à débattre"}else{cls="chip extra";lab+=" — hors repère"}}
+    const c=el("div",cls,esc(lab));c.title="Cliquer pour retirer";
+    c.onclick=e=>{e.stopPropagation();m.cols[ph.k]=m.cols[ph.k].filter(x=>x!==a.id);m.checked=false;render()};
+    body.appendChild(c);
+   }else if(m.checked&&firm){body.appendChild(el("div","chip miss","+ "+esc(a.s)+" (repère)"))}
+   else if(m.checked&&deb&&m.showDeb){body.appendChild(el("div","chip deb",esc(a.s)+" ?"))}
+  });
+  if(!list.length&&!m.checked)body.appendChild(el("div","note","Cliquez ici après avoir choisi un acteur"));
+  makeTarget(col,sel=>{if(sel.from!=="reserve")return;const a=sel.id;if(m.cols[ph.k].includes(a))return;if(used(a)>=5)return;m.cols[ph.k].push(a);m.checked=false});
+  col.appendChild(body);F.appendChild(col)});
+ M.appendChild(F);
+ const bar=el("div","bar");
+ const v=el("button","primary","Comparer aux repères");v.onclick=()=>{m.checked=true;let f=0,ex=0;
+  ACTORS.forEach(a=>{for(const k in m.cols){if(m.cols[k].includes(a.id)){if(KEY[a.id].f.includes(k))f++;else if(!KEY[a.id].d.includes(k))ex++}}});
+  m.score={f,ex};m.showDeb=false;render()};
+ const c=el("button",null,"Afficher aussi les cas à débattre");c.onclick=()=>{v.onclick();m.showDeb=true;m.corr=true;render()};
+ const n=el("button",null,"Voir le bilan →");n.disabled=!m.checked;n.onclick=()=>{S.done[2]=true;S.step=3;render()};
+ const z=el("button",null,"Vider la frise");z.onclick=()=>{for(const k in m.cols)m.cols[k]=[];m.checked=false;m.corr=false;render()};
+ bar.append(v,c,n,z);
+ if(m.checked)bar.appendChild(el("span","score",(m.corr?"Repères affichés — ":"")+"Repères trouvés : "+m.score.f+"/33 · Placements hors repère à discuter : "+m.score.ex));
+ M.appendChild(bar);
+ const lg=el("div","legend");
+ lg.innerHTML='<span><i class="sw" style="background:var(--ok);border:1px solid var(--okb)"></i>Conforme au repère</span><span><i class="sw" style="background:var(--deb);border:1px dashed var(--debb)"></i>Selon le chantier : à débattre</span><span><i class="sw" style="border:1px dashed var(--kob)"></i>Hors repère : à expliquer par le groupe</span><span><i class="sw" style="border:1px dashed var(--okb)"></i>Repère non placé</span>';
+ M.appendChild(lg);
+ M.appendChild(el("div","note","Les repères de cette manche sont indicatifs : ils se discutent à partir de la pratique des participants — à adapter / valider selon les procédures AXA. Un placement « hors repère » n'est pas une faute : demandez au groupe d'expliquer dans quel contexte il rencontre cet acteur."));
+}
+
+/* ---------- Bilan ---------- */
+function renderBilan(){
+ const M=$("#main");M.innerHTML="";const b=el("div","bilan");
+ const g=S.group?" — "+esc(S.group):"";
+ const s1=S.m1.score,s2=S.m2.score,s3=S.m3.score;
+ b.appendChild(el("div","blk","<h2>Résultats"+g+"</h2><ul>"+
+  "<li>Manche 1 : "+(s1?s1.ok+"/12 paires justes, "+s1.tr+"/3 cartes pièges écartées":"non vérifiée")+(S.m1.corr?" (correction affichée)":"")+"</li>"+
+  "<li>Manche 2 : "+(s2!=null?s2+"/12 postures justes":"non vérifiée")+(S.m2.corr?" (correction affichée)":"")+"</li>"+
+  "<li>Manche 3 : "+(s3?s3.f+"/33 repères trouvés, "+s3.ex+" placement(s) hors repère à discuter":"non comparée")+(S.m3.corr?" (repères affichés)":"")+"</li></ul>"));
+ b.appendChild(el("div","blk","<h2>Les trois cartes pièges</h2><ul>"+Object.keys(TRAPS).map(k=>"<li><b>"+k+"</b> "+esc(MISSIONS[k])+"<br>"+esc(TRAPS[k])+"</li>").join("")+"</ul>"));
+ b.appendChild(el("div","blk","<h2>Points de débriefing</h2><ul>"+
+  "<li>Quatre acteurs « décident », un seul « conseille » : c'est la place de l'ingénieur AXA, et ses écrits doivent rester dans ce périmètre.</li>"+
+  "<li>Pendant le gros œuvre et le second œuvre, la coactivité est maximale ; aux essais, l'installateur pilote et l'ingénieur observe à distance.</li>"+
+  "<li>Trois acteurs ne se rencontrent pas sur le terrain (commission de sécurité, maire, inspecteur du travail) : on vérifie leurs écrits, d'où la Zone 6.</li>"+
+  "<li>Question au groupe : laquelle des trois cartes pièges vous a semblé la plus tentante, et pourquoi ?</li></ul>"));
+ b.appendChild(el("div","note","Références vérifiées le 1er novembre 2026 : contrôleur technique (CCH, art. L125-1) ; ouverture d'un ERP autorisée par le maire après avis de la commission de sécurité (CCH) ; arrêt temporaire de travaux par l'agent de contrôle de l'inspection du travail (C. trav., art. L4731-1). Formulation de l'ajournement et repères de la manche 3 : à adapter / valider selon les procédures AXA."));
+ const bar=el("div","bar");const r=el("button",null,"Rejouer depuis le début");
+ r.onclick=()=>{S.step=0;S.done=[false,false,false];S.m1={slots:{},trash:[],pool:shuffle(Object.keys(MISSIONS)),checked:false,score:null};
+  S.m2={slots:{},pool:shuffle(POSTURES.map((p,i)=>p+"#"+i)),checked:false,score:null};S.m3={cols:{C:[],GO:[],SO:[],E:[],R:[],Z6:[]},checked:false,score:null};tReset();render()};
+ bar.appendChild(r);b.appendChild(bar);M.appendChild(b);
+}
+function render(){renderSteps();[renderM1,renderM2,renderM3,renderBilan][S.step]()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.sel){S.sel=null;render()}});
+render();
+</script>
+</body>
+</html>
