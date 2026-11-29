@@ -320,6 +320,10 @@ function renderBilan(){
   "<li>Manche 1 : "+(s1?s1.ok+"/12 paires justes, "+s1.tr+"/3 cartes pièges écartées":"non vérifiée")+(S.m1.corr?" (correction affichée)":"")+"</li>"+
   "<li>Manche 2 : "+(s2!=null?s2+"/12 postures justes":"non vérifiée")+(S.m2.corr?" (correction affichée)":"")+"</li>"+
   "<li>Manche 3 : "+(s3?s3.f+"/33 repères trouvés, "+s3.ex+" placement(s) hors repère à discuter":"non comparée")+(S.m3.corr?" (repères affichés)":"")+"</li></ul>"));
+ const p1=s1?s1.ok+s1.tr:0,p2=s2||0,p3=s3?s3.f:0,tot=p1+p2+p3,note=Math.round(tot/60*200)/10;
+ const n1=Math.round(p1/15*200)/10,n2=Math.round(p2/12*200)/10,n3=Math.round(p3/33*200)/10;
+ const app=note>=16?"Très bonne maîtrise des rôles":note>=12?"Bonne maîtrise, quelques rôles à clarifier":note>=8?"Maîtrise partielle : reprendre les rôles au débriefing":"Rôles à retravailler en priorité";
+ b.appendChild(el("div","blk",'<h2>Note du groupe'+g+'</h2><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div style="font-size:40px;font-weight:700;color:var(--navy)">'+String(note).replace(".",",")+'<span style="font-size:20px;color:var(--muted)"> / 20</span></div><div><b>'+app+'</b><br><span class="note">Manche 1 : '+String(n1).replace(".",",")+'/20 · Manche 2 : '+String(n2).replace(".",",")+'/20 · Manche 3 : '+String(n3).replace(".",",")+'/20</span></div></div><div class="note">Calcul : 1 point par bonne paire et par piège écarté (15), par posture juste (12) et par repère de la frise trouvé (33), soit 60 points ramenés sur 20. Les cas à débattre et les placements hors repère ne retirent pas de points. Score calculé à la première vérification, avant affichage de la correction.</div>'));
  b.appendChild(el("div","blk","<h2>Les trois cartes pièges</h2><ul>"+Object.keys(TRAPS).map(k=>"<li><b>"+k+"</b> "+esc(MISSIONS[k])+"<br>"+esc(TRAPS[k])+"</li>").join("")+"</ul>"));
  b.appendChild(el("div","blk","<h2>Points de débriefing</h2><ul>"+
   "<li>Quatre acteurs « décident », un seul « conseille » : c'est la place de l'ingénieur AXA, et ses écrits doivent rester dans ce périmètre.</li>"+
