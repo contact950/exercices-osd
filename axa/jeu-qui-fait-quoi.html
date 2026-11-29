@@ -331,6 +331,13 @@ function renderBilan(){
   "<li>Trois acteurs ne se rencontrent pas sur le terrain (commission de sécurité, maire, inspecteur du travail) : on vérifie leurs écrits, d'où la Zone 6.</li>"+
   "<li>Question au groupe : laquelle des trois cartes pièges vous a semblé la plus tentante, et pourquoi ?</li></ul>"));
  b.appendChild(el("div","note","Références vérifiées le 1er novembre 2026 : contrôleur technique (CCH, art. L125-1) ; ouverture d'un ERP autorisée par le maire après avis de la commission de sécurité (CCH) ; arrêt temporaire de travaux par l'agent de contrôle de l'inspection du travail (C. trav., art. L4731-1). Formulation de l'ajournement et repères de la manche 3 : à adapter / valider selon les procédures AXA."));
+ const txt="Jeu « Qui fait quoi sur le site ? » — Groupe : "+(S.group||"(sans nom)")+" — Note : "+String(note).replace(".",",")+"/20 (M1 "+(s1?s1.ok+s1.tr:0)+"/15 · M2 "+(s2||0)+"/12 · M3 "+(s3?s3.f:0)+"/33)";
+ const cb=el("div","blk",'<h2>Envoyer la note au formateur</h2><div class="note">Copiez la ligne ci-dessous puis collez-la dans le chat de la visio ou dans un mail au formateur.</div>');
+ const ta=el("textarea");ta.readOnly=true;ta.value=txt;ta.style.cssText="width:100%;margin:8px 0;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;resize:none";ta.rows=2;
+ const cbtn=el("button","primary","Copier la note");const msg=el("span","score","");
+ cbtn.onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}if(!ok){try{ta.select();ok=document.execCommand("copy")}catch(e){}}msg.textContent=ok?"✓ Note copiée":"Copie impossible : sélectionnez le texte et copiez-le (Ctrl+C / Cmd+C)";ta.select()};
+ if(!S.group)cb.appendChild(el("div","fb","Aucun nom de groupe saisi : renseignez le champ « Groupe » en haut de la page avant de copier."));
+ cb.append(ta,cbtn,msg);b.appendChild(cb);
  const bar=el("div","bar");const r=el("button",null,"Rejouer depuis le début");
  r.onclick=()=>{S.step=0;S.done=[false,false,false];S.m1={slots:{},trash:[],pool:shuffle(Object.keys(MISSIONS)),checked:false,score:null};
   S.m2={slots:{},pool:shuffle(POSTURES.map((p,i)=>p+"#"+i)),checked:false,score:null};S.m3={cols:{C:[],GO:[],SO:[],E:[],R:[],Z6:[]},checked:false,score:null};tReset();render()};
