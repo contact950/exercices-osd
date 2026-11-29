@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeu « Le bon document, la bonne décision » — en ligne</title>
+<style>
+:root{--navy:#1f2a5c;--bg:#f6f7fb;--line:#d9dde8;--muted:#5f6476;--axa:#e1f5ee;--axab:#0f6e56;--reg:#e6f1fb;--regb:#185fa5;--ok:#e7f4e4;--okb:#3b6d11;--ko:#fcebeb;--kob:#a32d2d;--deb:#fff6e6;--debb:#ba7517}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:#1d2233;font-size:15px;line-height:1.45}
+header{background:var(--navy);color:#fff;padding:14px 22px}header .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#f2b65a}
+header h1{margin:4px 0 2px;font-size:22px;font-weight:600}header p{margin:0;color:#cfd5ec;font-size:13px}
+.top{display:flex;gap:10px;padding:10px 22px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center;font-size:13px}
+.top input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:180px}
+.top .sp{margin-left:auto;display:flex;gap:8px;align-items:center}.top b{font-size:16px;color:var(--navy);font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--navy);background:#fff;color:var(--navy);padding:7px 14px}
+button.primary{background:var(--navy);color:#fff}button:disabled{opacity:.4;cursor:default}
+main{padding:18px 22px 40px;max-width:1150px;margin:0 auto}
+.prog{display:flex;gap:4px;margin-bottom:12px}.prog i{flex:1;height:6px;border-radius:3px;background:#dfe3ee}.prog i.d{background:var(--okb)}.prog i.c{background:var(--navy)}
+.sit{background:#fff;border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.sit .n{font-size:11px;letter-spacing:.15em;color:#ba7517;text-transform:uppercase;font-weight:700}.sit h2{margin:4px 0 6px;font-size:20px;color:var(--navy)}.sit p{margin:0;font-size:16px}
+h3{font-size:14px;color:var(--navy);margin:14px 0 6px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}}
+.card{border-radius:8px;padding:8px 10px;cursor:pointer;border:1.5px solid;user-select:none;min-height:66px}
+.card.axa{background:var(--axa);border-color:var(--axab);color:#085041}.card.reg{background:var(--reg);border-color:var(--regb);color:#0c447c}
+.card .no{font-size:11px;font-weight:700;opacity:.75}.card .ti{font-weight:700}.card .de{font-size:12px}
+.card.sel{outline:3px solid var(--navy);outline-offset:2px}
+.opts{display:flex;flex-direction:column;gap:6px}.opt{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.opt.sel{border-color:var(--navy);background:#eef2ff}
+.ok{background:var(--ok)!important;border-color:var(--okb)!important}.ko{background:var(--ko)!important;border-color:var(--kob)!important}.deb{background:var(--deb)!important;border-color:var(--debb)!important}
+.fb{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px}.fb b.s{color:var(--navy)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.legend{font-size:12px;color:var(--muted);margin-top:6px}.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin:0 4px 0 10px}
+.trap{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}.trap .a{font-size:16px;margin:4px 0 8px}
+.blk{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}.blk h2{margin:0 0 6px;font-size:16px;color:var(--navy)}
+.note{font-size:12px;color:var(--muted)}.big{font-size:40px;font-weight:700;color:var(--navy)}
+textarea{width:100%;margin:8px 0;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;resize:none}
+</style></head><body>
+<header><div class="k">Formation « Visite de chantier » — AXA France / CECYS · Fin du module 1</div>
+<h1>Le bon document, la bonne décision</h1><p>12 situations terrain : pour chacune, choisissez la carte, l'acteur et la posture de l'ingénieur AXA (1 point chacun). Puis trois pièges vrai / faux.</p></header>
+<div class="top">Équipe&nbsp;<input id="grp" placeholder="Nom de l'équipe"><div class="sp">Chrono <b id="tv">0:45</b><button id="tb">Démarrer</button><button id="tr">45 s</button></div></div>
+<main id="main"></main>
+<script>
+const D={
+"cards":[
+ ["01","Avis technique","Apprécier une situation","axa"],
+ ["02","Recommandation","Proposer une mesure","axa"],
+ ["03","Ajournement","Recommander de différer une phase","axa"],
+ ["04","Coordination SPS","Organiser la coordination du chantier","reg"],
+ ["05","PGC SPS","Définir le cadre collectif de prévention","reg"],
+ ["06","PPSPS","Organiser la prévention de son intervention","reg"],
+ ["07","Plan de prévention","Maîtriser les risques d'interférence","reg"],
+ ["08","Protocole de sécurité","Sécuriser le chargement et le déchargement par un transporteur","reg"]],
+"situations":[
+ {"t":"Construction d'un bâtiment industriel","s":"Six entreprises interviennent successivement et simultanément sur l'extension d'un bâtiment industriel. Quel dispositif doit organiser la coordination de leurs interventions ?",
+  "c":"04","alt":[],
+  "q":["Le maître d'ouvrage, qui désigne un coordonnateur SPS dès la conception","L'exploitant, qui établit un plan de prévention avec chaque entreprise","L'ingénieur AXA, qui organise une réunion de coordination"],
+  "p":["Vérifier qu'un CSPS est désigné et consulter le registre-journal","Rédiger lui-même un plan de prévention à défaut","Exiger l'arrêt du chantier tant que la coordination n'est pas en place"],
+  "e":"Chantier de bâtiment avec plusieurs entreprises : coordination SPS (C. trav., L4532-2). Le régime du plan de prévention ne s'applique pas à ces chantiers (R4511-3). C'est le piège principal de la situation."},
+ {"t":"Déclaration préalable affichée","s":"Même opération : à l'entrée du chantier, la déclaration préalable est affichée. Quel document définit le cadre collectif de prévention pour toutes les entreprises ?",
+  "c":"05","alt":[],
+  "q":["Le coordonnateur SPS, à la demande du maître d'ouvrage","Chaque entreprise, pour son lot","Le bureau de contrôle"],
+  "p":["Consulter le PGC pour préparer la visite, sans le « valider »","Valider le PGC au nom de l'assureur","Ignorer le PGC, qui ne concerne pas l'assureur"],
+  "e":"Un PGC SPS est exigé notamment pour les opérations soumises à déclaration préalable. L'ingénieur AXA s'en sert comme source d'information ; il n'a pas à l'approuver."},
+ {"t":"Arrivée de la charpente métallique","s":"Sur ce chantier soumis au PGC, l'entreprise de charpente métallique arrive pour monter la structure à l'aide de nacelles. Quel document doit-elle avoir établi avant d'intervenir ?",
+  "c":"06","alt":[],
+  "q":["L'entreprise de charpente, avant son intervention","Le coordonnateur SPS, à sa place","Le maître d'œuvre"],
+  "p":["Demander à voir le mode opératoire, sans juger de la conformité juridique","Déclarer le PPSPS non conforme","Ne rien demander : ce n'est pas son rôle"],
+  "e":"Sur un chantier soumis au PGC, chaque entreprise établit un PPSPS avant d'intervenir. L'ingénieur AXA peut s'y référer pour comprendre les modes opératoires."},
+ {"t":"Maintenance sprinkler en usine","s":"L'usine de l'assuré est en activité. Un mainteneur extérieur doit remplacer des têtes sprinkler en zone de production pendant trois jours. Quel document encadre son intervention ?",
+  "c":"07","alt":[],
+  "q":["L'exploitant et le mainteneur, après une inspection commune préalable","Le coordonnateur SPS","Le mainteneur seul"],
+  "p":["Vérifier que la coactivité et la mise hors service partielle du sprinkler sont traitées","Superviser lui-même la vidange du réseau","Considérer que le sujet relève uniquement du mainteneur"],
+  "e":"Entreprise extérieure dans un établissement en activité : plan de prévention (R4512-6 et suivants). La mise hors service partielle d'une protection incendie est un enjeu assureur : procédure à adapter / valider selon les procédures AXA."},
+ {"t":"Livraison des tuyauteries","s":"Un transporteur livre des tuyauteries sur le site en activité. Elles sont déchargées avec un chariot du site. Quel document encadre l'opération ?",
+  "c":"08","alt":[],
+  "q":["L'entreprise d'accueil et le transporteur","Le coordonnateur SPS","Le chauffeur seul"],
+  "p":["Observer la zone de déchargement et les circulations engins/piétons","Aider au déchargement pour gagner du temps","Ne pas s'y intéresser : ce n'est pas le chantier"],
+  "e":"Chargement ou déchargement par un transporteur : protocole de sécurité, qui remplace le plan de prévention (R4515-4)."},
+ {"t":"Soudure dans un entrepôt","s":"Une entreprise extérieure doit réaliser deux jours de soudure dans un entrepôt de produits combustibles en exploitation. Quel document encadre l'intervention ?",
+  "c":"07","alt":["02"],
+  "q":["L'exploitant et l'entreprise extérieure","Le coordonnateur SPS","L'ingénieur AXA"],
+  "p":["Recommander un permis de feu et vérifier la surveillance après travaux","Délivrer lui-même le permis de feu","Interdire la soudure"],
+  "e":"Régime du plan de prévention. Le permis de feu est une bonne pratique reconnue (INRS), pas une obligation du Code du travail : il relève d'une recommandation AXA. Carte 02 acceptée en complément."},
+ {"t":"Essai en eau du sprinkler","s":"L'essai en eau de l'installation sprinkler est programmé demain. La réserve d'eau n'est pas remplie et le PV d'épreuve n'est pas disponible. Quelle conclusion AXA ?",
+  "c":"03","alt":[],
+  "q":["AXA le recommande ; le maître d'ouvrage et l'installateur décident","L'ingénieur AXA décide seul et interdit l'essai","Le bureau de contrôle, sur demande d'AXA"],
+  "p":["Recommander de différer l'essai, sans rien manipuler","Ouvrir la vanne pour vérifier le débit","Laisser l'essai se faire sans commentaire"],
+  "e":"Les conditions de l'essai ne sont pas réunies : l'ingénieur recommande de différer. Il n'a pas le pouvoir d'interdire. Portée exacte de l'ajournement : à adapter / valider selon les procédures AXA."},
+ {"t":"Question du maître d'ouvrage","s":"Avant la réception, le maître d'ouvrage demande à AXA si la protection incendie de la zone de stockage est adaptée au risque. Quelle réponse AXA ?",
+  "c":"01","alt":[],
+  "q":["L'ingénieur AXA, dans le périmètre de sa mission","Le maître d'ouvrage lui-même","La commission de sécurité"],
+  "p":["Apprécier la situation sur des faits observés et des documents consultés","Délivrer une attestation de conformité","Refuser de répondre"],
+  "e":"C'est un avis technique : une appréciation argumentée, factuelle, limitée au périmètre de la mission. Ce n'est ni une certification ni une attestation de conformité."},
+ {"t":"Stockage contre le bardage","s":"Lors de la visite, des palettes et des emballages sont stockés contre le bardage du bâtiment neuf. Quelle conclusion AXA ?",
+  "c":"02","alt":[],
+  "q":["Le conducteur de travaux de l'entreprise la met en œuvre","L'ingénieur AXA déplace les palettes","L'inspecteur du travail"],
+  "p":["Proposer d'éloigner le stockage, en justifiant par le risque incendie","Exiger l'évacuation sous peine de résiliation","Noter le point sans le signaler"],
+  "e":"Recommandation : une mesure proposée, justifiée par le risque, adressée à l'acteur qui peut la mettre en œuvre."},
+ {"t":"Compagnon en rive","s":"Au R+2, un compagnon travaille en rive de plancher sans protection collective visible. Quel document doit prévoir le mode opératoire, et que fait l'ingénieur AXA ?",
+  "c":"06","alt":["04"],
+  "q":["L'employeur du compagnon, responsable de son mode opératoire","L'ingénieur AXA, qui doit faire cesser le travail","Le maître d'ouvrage seul"],
+  "p":["Alerter immédiatement le responsable du chantier ou le CSPS","Ordonner l'arrêt des travaux","Photographier sans rien dire"],
+  "e":"Le mode opératoire relève du PPSPS de l'entreprise (et de la coordination : carte 04 acceptée). Face à un danger grave, l'ingénieur alerte immédiatement ; l'arrêt relève de l'employeur, et un arrêt temporaire peut être décidé par l'inspection du travail."},
+ {"t":"Centre commercial ouvert","s":"La galerie d'un centre commercial ouvert au public est réaménagée par plusieurs entreprises. Quel dispositif organise la coordination des entreprises ?",
+  "c":"04","alt":["05"],
+  "q":["Le maître d'ouvrage et le CSPS ; l'exploitant pour la sécurité du public","Le CSPS pour la sécurité du public","Chaque entreprise seule"],
+  "p":["Rappeler que la sécurité du public relève de l'exploitant et de la réglementation ERP","Considérer que le PGC protège le public","Valider l'ouverture des zones au public"],
+  "e":"Coordination SPS (PGC si l'opération y est soumise : carte 05 acceptée). Ces documents protègent les travailleurs ; la sécurité du public relève de l'exploitant et de la réglementation ERP."},
+ {"t":"Petit chantier","s":"Trois entreprises interviennent sur un petit chantier, sous les seuils de la déclaration préalable et sans travaux à risques particuliers. Quel dispositif s'applique ?",
+  "c":"04","alt":[],
+  "q":["Le maître d'ouvrage, qui désigne un CSPS","Personne : aucune obligation","Le CSPS, qui doit rédiger un PGC complet"],
+  "p":["Vérifier la coordination, sans exiger un PGC qui n'est pas requis","Exiger un PGC","Conclure à l'absence de toute obligation"],
+  "e":"Piège : coordination ne veut pas dire PGC. La coordination SPS s'applique dès que plusieurs entreprises interviennent ; le PGC n'est exigé que dans certains cas (déclaration préalable, risques particuliers)."}
+],
+"traps":[
+ {"a":"Un plan de prévention écrit n'est jamais obligatoire lorsque les travaux ne sont pas dangereux.","r":false,
+  "e":"Faux. L'écrit est obligatoire dès 400 heures de travail sur 12 mois, même sans travaux dangereux (R4512-7). Et sous ce seuil, le plan de prévention reste dû : seul l'écrit n'est pas imposé."},
+ {"a":"Un PGC SPS et des PPSPS suffisent à démontrer que le public d'un ERP est en sécurité.","r":false,
+  "e":"Faux. Ces documents organisent la prévention pour les travailleurs. La sécurité du public relève de l'exploitant et de la réglementation ERP."},
+ {"a":"L'ingénieur AXA peut recommander l'ajournement d'un essai sans disposer du pouvoir d'interdire sa réalisation.","r":true,
+  "e":"Vrai. Il recommande ; le maître d'ouvrage et l'installateur décident. Portée exacte de l'ajournement : à adapter / valider selon les procédures AXA."}
+]}
+;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+let S;
+function init(){S={i:0,phase:"sit",ans:D.situations.map(s=>({c:null,q:null,p:null,done:false,pts:0,qo:shuffle([0,1,2]),po:shuffle([0,1,2])})),traps:D.traps.map(()=>({v:null,done:false})),group:S?S.group:""}}
+init();
+const gi=document.getElementById("grp");gi.oninput=e=>S.group=e.target.value;
+let tl=45,tt=null;const tv=document.getElementById("tv"),tb=document.getElementById("tb");
+function ts(){tv.textContent="0:"+String(tl).padStart(2,"0");tv.style.color=tl<=10?"#a32d2d":""}
+tb.onclick=()=>{if(tt){clearInterval(tt);tt=null;tb.textContent="Démarrer"}else{tt=setInterval(()=>{if(tl>0){tl--;ts()}else{clearInterval(tt);tt=null;tb.textContent="Démarrer"}},1000);tb.textContent="Pause"}};
+function treset(){if(tt){clearInterval(tt);tt=null}tl=45;ts();tb.textContent="Démarrer"}
+document.getElementById("tr").onclick=treset;ts();
+const fr=n=>String(n).replace(".",",");
+function total(){return S.ans.reduce((a,x)=>a+x.pts,0)}
+function renderSit(){
+ const M=document.getElementById("main");M.innerHTML="";const s=D.situations[S.i],a=S.ans[S.i];
+ const pr=el("div","prog");D.situations.forEach((_,k)=>pr.appendChild(el("i",k===S.i?"c":S.ans[k].done?"d":"")));M.appendChild(pr);
+ M.appendChild(el("div","sit",'<div class="n">AXA · Challenge terrain — '+(S.i+1)+' / '+D.situations.length+'</div><h2>'+esc(s.t)+'</h2><p>'+esc(s.s)+'</p>'));
+ M.appendChild(el("h3",null,"1. Quel document ou quelle démarche ?"));
+ const cg=el("div","cards");
+ D.cards.forEach(c=>{const d=el("div","card "+c[3],'<div class="no">CARTE '+c[0]+'</div><div class="ti">'+esc(c[1])+'</div><div class="de">'+esc(c[2])+'</div>');
+  if(a.c===c[0])d.classList.add("sel");
+  if(a.done){if(c[0]===s.c)d.classList.add("ok");else if(s.alt.includes(c[0])&&a.c===c[0])d.classList.add("deb");else if(a.c===c[0])d.classList.add("ko")}
+  else d.onclick=()=>{a.c=c[0];renderSit()};cg.appendChild(d)});
+ M.appendChild(cg);M.appendChild(el("div","legend",'<span style="background:var(--axa);border:1px solid var(--axab)"></span>Écrits de l\'ingénieur AXA<span style="background:var(--reg);border:1px solid var(--regb)"></span>Documents et dispositifs des autres acteurs'));
+ [["q","2. Qui le produit ou le met en œuvre ?","qo"],["p","3. Quelle posture pour l'ingénieur AXA ?","po"]].forEach(([k,lab,ok])=>{
+  M.appendChild(el("h3",null,lab));const og=el("div","opts");
+  a[ok].forEach(ix=>{const o=el("div","opt",esc(s[k][ix]));if(a[k]===ix)o.classList.add("sel");
+   if(a.done){if(ix===0)o.classList.add("ok");else if(a[k]===ix)o.classList.add("ko")}else o.onclick=()=>{a[k]=ix;renderSit()};og.appendChild(o)});
+  M.appendChild(og)});
+ if(a.done){const cn=D.cards.find(c=>c[0]===s.c);
+  M.appendChild(el("div","fb",'<b class="s">'+a.pts+' / 3</b> — Réponse attendue : carte '+s.c+' « '+esc(cn[1])+' »'+(s.alt.length?' (carte '+s.alt.join(", ")+' acceptée)':'')+'.<br>'+esc(s.e)))}
+ const bar=el("div","bar");
+ const pv=el("button",null,"← Précédent");pv.disabled=S.i===0;pv.onclick=()=>{S.i--;treset();renderSit()};
+ const v=el("button","primary","Valider la réponse");v.disabled=a.done||a.c==null||a.q==null||a.p==null;
+ v.onclick=()=>{a.pts=(a.c===s.c||s.alt.includes(a.c)?1:0)+(a.q===0?1:0)+(a.p===0?1:0);a.done=true;if(tt){clearInterval(tt);tt=null;tb.textContent="Démarrer"}renderSit()};
+ const last=S.i===D.situations.length-1;
+ const nx=el("button",null,last?"Manche finale : les pièges →":"Suivant →");nx.disabled=!a.done;
+ nx.onclick=()=>{if(last){S.phase="traps"}else S.i++;treset();render()};
+ bar.append(pv,v,nx,el("span","note","Score : <b>"+total()+" / 36</b>"));M.appendChild(bar);
+ if(!a.done&&(a.c==null||a.q==null||a.p==null))M.appendChild(el("div","note","Choisissez une carte, un acteur et une posture pour valider."));
+}
+function renderTraps(){
+ const M=document.getElementById("main");M.innerHTML="";
+ M.appendChild(el("div","sit",'<div class="n">Manche finale</div><h2>Les pièges de l\'expert</h2><p>Vrai ou faux ? Préparez votre justification : une équipe peut contester la réponse d\'une autre en argumentant.</p>'));
+ D.traps.forEach((t,k)=>{const a=S.traps[k];const b=el("div","trap",'<div class="note">Piège '+(k+1)+'</div><div class="a">« '+esc(t.a)+' »</div>');
+  const row=el("div","bar");[[true,"Vrai"],[false,"Faux"]].forEach(([val,lab])=>{const x=el("button",null,lab);
+   if(a.v===val)x.className="primary";if(a.done){x.disabled=true;if(val===t.r)x.classList.add("ok");else if(a.v===val)x.classList.add("ko")}
+   else x.onclick=()=>{a.v=val;a.done=true;renderTraps()};row.appendChild(x)});
+  b.appendChild(row);if(a.done)b.appendChild(el("div","fb",(a.v===t.r?"<b class='s'>Bonne réponse.</b> ":"<b class='s'>Non.</b> ")+esc(t.e)));M.appendChild(b)});
+ const bar=el("div","bar");const bk=el("button",null,"← Situations");bk.onclick=()=>{S.phase="sit";render()};
+ const nx=el("button","primary","Voir le bilan →");nx.disabled=!S.traps.every(x=>x.done);nx.onclick=()=>{S.phase="bilan";render()};
+ bar.append(bk,nx);M.appendChild(bar);
+}
+function renderBilan(){
+ const M=document.getElementById("main");M.innerHTML="";
+ const p1=total(),p2=S.traps.filter((x,k)=>x.v===D.traps[k].r).length,note=Math.round((p1+p2)/39*200)/10;
+ const app=note>=16?"Très bonne maîtrise des régimes et de la posture":note>=12?"Bonne maîtrise, quelques confusions à lever":note>=8?"Maîtrise partielle : reprendre les distinctions au débriefing":"Distinctions à retravailler en priorité";
+ const g=S.group?" — "+esc(S.group):"";
+ M.appendChild(el("div","blk",'<h2>Note de l\'équipe'+g+'</h2><div class="big">'+fr(note)+'<span style="font-size:20px;color:var(--muted)"> / 20</span></div><b>'+app+'</b><div class="note">Situations : '+p1+' / 36 · Pièges : '+p2+' / 3. Calcul : 1 point par carte, acteur et posture justes, et par piège, soit 39 points ramenés sur 20.</div>'));
+ let rows="";D.situations.forEach((s,k)=>{const a=S.ans[k];rows+="<li>"+(k+1)+". "+esc(s.t)+" : "+a.pts+"/3"+(a.done?"":" (non validée)")+"</li>"});
+ M.appendChild(el("div","blk","<h2>Détail par situation</h2><ul style='margin:0;padding-left:18px;columns:2'>"+rows+"</ul>"));
+ M.appendChild(el("div","blk","<h2>Les trois réflexes de l'ingénieur AXA</h2><ul style='margin:0;padding-left:18px'><li><b>Quel document ?</b> Identifier le régime de prévention applicable.</li><li><b>Quel acteur ?</b> Identifier les responsabilités et les prérogatives.</li><li><b>Quel écrit AXA ?</b> Formuler une conclusion adaptée à sa mission : avis, recommandation, ajournement.</li></ul>"));
+ const txt="Jeu « Le bon document, la bonne décision » — Équipe : "+(S.group||"(sans nom)")+" — Note : "+fr(note)+"/20 (situations "+p1+"/36 · pièges "+p2+"/3)";
+ const cb=el("div","blk","<h2>Envoyer la note au formateur</h2><div class='note'>Copiez la ligne puis collez-la dans le chat de la visio ou dans un mail au formateur.</div>");
+ if(!S.group)cb.appendChild(el("div","note","<span style='color:var(--kob)'>Aucun nom d'équipe : renseignez le champ « Équipe » en haut de la page.</span>"));
+ const ta=el("textarea");ta.rows=2;ta.readOnly=true;ta.value=txt;const bt=el("button","primary","Copier la note");const ms=el("span","note","");
+ bt.onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}if(!ok){try{ta.select();ok=document.execCommand("copy")}catch(e){}}ms.textContent=ok?" ✓ Note copiée":" Copie impossible : sélectionnez le texte et copiez-le (Ctrl+C / Cmd+C)"};
+ cb.append(ta,bt,ms);M.appendChild(cb);
+ M.appendChild(el("div","note","Situations fictives conçues pour la formation. Références : C. trav., L4532-2 et R4511-3 (coordination SPS), R4512-6 et R4512-7 (plan de prévention), R4515-4 (protocole de sécurité). Portée de l'ajournement et procédure de mise hors service d'une protection : à adapter / valider selon les procédures AXA."));
+ const bar=el("div","bar");const bk=el("button",null,"← Pièges");bk.onclick=()=>{S.phase="traps";render()};
+ const r=el("button",null,"Rejouer");r.onclick=()=>{init();treset();render()};bar.append(bk,r);M.appendChild(bar);
+}
+function render(){({sit:renderSit,traps:renderTraps,bilan:renderBilan})[S.phase]();window.scrollTo(0,0)}
+render();
+</script></body></html>
