@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévention 360° — jeu en ligne</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier de formation pour ingénieurs, net et exigeant
+   IDEA: une table de jeu de cartes, chaque famille sa couleur, posée sur un plateau
+   PICTURE: le plateau de jeu lui-même, au centre de l'écran, cartes manipulables
+   COLOUR and TYPE: marine AXA dominant, vert prévention, orange documents ; Montserrat + Lato (charte du support)
+   LAYOUT: bandeau de manches, consigne, plateau en deux colonnes, barre d'actions */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0f1724);--panel:light-dark(#fff,#18233a);--ink:light-dark(#14203a,#e8edf6);--muted:light-dark(#5d6880,#9fb0c8);--line:light-dark(#d6dce8,#2c3a55);
+--navy:#002751;--green:#08a476;--orange:#fb8d18;--red:#c0392b;
+--act:light-dark(#e6f1fb,#13304f);--actb:#3b82c4;--mis:light-dark(#e6f6f0,#0f3a2f);--misb:#08a476;--doc:light-dark(#fff1e0,#3d2a12);--docb:#e07b0c;
+--ok:light-dark(#e3f4e8,#123a24);--ko:light-dark(#fbe6e4,#45201c);--deb:light-dark(#fff6e6,#3a2e14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lato,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;padding:18px max(4vw,16px) 14px}
+header h1{font:800 clamp(24px,3.4vw,38px)/1.05 Montserrat,sans-serif;margin:0}
+header p{margin:6px 0 0;color:#c9d4ea;font-size:15px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px max(4vw,16px);background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+@media(max-width:860px){.steps{position:static}.tools{margin-left:0}}
+.step{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:22px;padding:9px 14px;font:700 14px Lato,sans-serif;cursor:pointer;min-height:44px}
+.step.on{background:var(--navy);color:#fff;border-color:var(--navy)}.step.done{border-color:var(--green);color:var(--green)}
+.tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools input{font:16px Lato;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:170px}
+.clock{font:800 20px Montserrat;font-variant-numeric:tabular-nums;color:var(--ink);min-width:64px;text-align:right}
+button{font:700 15px Lato,sans-serif;border-radius:9px;border:1.5px solid var(--navy);background:var(--panel);color:var(--ink);padding:10px 16px;cursor:pointer;min-height:44px}
+:root:not([data-theme=light]) button{border-color:var(--line)}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.card:focus-visible,.step:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+main{padding:18px max(4vw,16px) 48px;max-width:1360px;margin:0 auto}
+.cons{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.cons b{color:var(--green)}
+.q{font-size:14px;color:var(--muted);margin-top:6px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:860px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+h2{font:800 17px Montserrat,sans-serif;margin:0 0 10px}
+.cards{display:flex;flex-wrap:wrap;gap:8px}
+.card{border-radius:9px;padding:9px 11px;font-size:14.5px;line-height:1.3;cursor:pointer;user-select:none;border:1.5px solid;background:var(--panel);color:var(--ink);text-align:left;min-height:44px;font-weight:700}
+.card small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:3px}
+.card.a{background:var(--act);border-color:var(--actb)}.card.m{background:var(--mis);border-color:var(--misb)}.card.d{background:var(--doc);border-color:var(--docb)}
+.card.sel{outline:3px solid var(--orange);outline-offset:1px}
+.card.dim{opacity:.55}
+.card.ok{background:var(--ok);border-color:var(--green)}.card.ko{background:var(--ko);border-color:var(--red)}.card.deb{background:var(--deb);border-style:dashed;border-color:var(--orange)}.card.miss{border-style:dashed;opacity:.85}.card.inc{background:light-dark(#fff3c4,#3d3510);border-color:#c9a400}
+.n{display:inline-block;min-width:22px;color:var(--muted);font-weight:700}
+.col{background:var(--panel);border:1.5px dashed var(--line);border-radius:12px;padding:12px;min-height:220px;cursor:pointer}
+.col.hot{border-color:var(--orange)}
+.col h3{font:800 15px Montserrat;margin:0 0 4px}.col p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.rep{font-size:12.5px;color:var(--muted);font-weight:400;margin-top:4px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.score{font:800 16px Montserrat;color:var(--green)}
+.sit.hasimg{display:flex;gap:18px;align-items:center}.sit .sitxt{flex:1}.sit .sitimg{flex:0 0 46%;max-width:460px}.sit .sitimg svg,.sit .sitimg img{width:100%;height:auto;border-radius:10px;display:block}@media(max-width:860px){.sit.hasimg{flex-direction:column}.sit .sitimg{flex-basis:auto;width:100%}}.sits{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sit{background:var(--navy);color:#fff;border-radius:12px;padding:16px;margin-bottom:14px}
+.sit h3{font:800 20px Montserrat;margin:0 0 6px}.sit p{margin:0;color:#dbe4f4}
+.dec{display:flex;gap:8px;flex-wrap:wrap}
+.dec button.on{background:var(--orange);border-color:var(--orange);color:#111}
+textarea{width:100%;min-height:90px;font:16px Lato;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{background:var(--navy);color:#fff}
+.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(max-width:860px){.chain{grid-template-columns:minmax(0,1fr)}}
+.bar5{position:relative;background:var(--mis);border:1.5px solid var(--green);border-radius:12px;padding:12px;min-height:200px;overflow:hidden}
+.bar5.me{background:light-dark(#d6f2e7,#11402f)}
+.bar5>*{position:relative;z-index:1}.bar5>.hole{position:absolute;z-index:0}
+.bar5 h3{font:800 14px Montserrat;margin:0 0 8px}
+.bar5 select{width:100%;font:15px Lato;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
+.bar5.gone{background:var(--ko);border-color:var(--red)}
+.bar5 .why{font-size:13.5px;margin-top:10px}
+.hole{position:absolute;border-radius:50%;background:var(--bg);opacity:.9}
+.hidden,.ov.hidden{display:none}
+.ov{position:fixed;inset:0;background:rgba(0,20,45,.72);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ovb{background:var(--panel);border-radius:14px;max-width:820px;width:100%;padding:22px;max-height:92vh;overflow:auto}
+.ovb h2{font-size:26px;margin-bottom:6px}
+.ovb ol{padding-left:20px}.ovb li{margin-bottom:6px}
+.gold{background:var(--mis);border-radius:10px;padding:12px;margin-top:10px}
+.note{font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .12s}.card:active{transform:scale(.97)}}
+</style>
+</head>
+<body>
+<header><h1>PRÉVENTION 360° — Qui fait quoi pour ma sécurité ?</h1><p>Jeu collaboratif · 4 manches · 40 à 45 min · Formation « Visite de site en sécurité »</p></header>
+<div class="steps" id="steps"></div>
+<main id="main"></main>
+<div class="ov" id="ov"><div class="ovb">
+<h2>Votre mission</h2>
+<p>Construire votre écosystème de prévention : qui peut agir pour votre sécurité pendant une visite, avec quels moyens, et ce que vous décidez quand une barrière tombe.</p>
+<ol>
+<li><b>Qui fait quoi ? · 10 min</b> — associez acteurs et missions. Plusieurs acteurs peuvent contribuer à une même mission : argumentez.</li>
+<li><b>Qui détient quoi ? · 10 min</b> — classez les documents : obligation générale, obligatoire sous conditions, outil.</li>
+<li><b>Qui peut me protéger ? · 15 min</b> — sur une situation, choisissez acteurs, documents, mesures et votre décision.</li>
+<li><b>Mes barrières · 10 min</b> — posez une carte sur chaque barrière, puis retirez-en une.</li>
+</ol>
+<div class="gold"><b>À chaque carte :</b> quel impact cet acteur ou ce document a-t-il concrètement sur ma sécurité pendant la visite ?</div>
+<p class="note">Proposition pédagogique de l'organisme de formation, pas un référentiel juridique ni une procédure AXA. Rien n'est enregistré en dehors de cette page.</p>
+<button class="pri" id="go">Commencer</button>
+</div></div>
+<script>
+{
+const SIMG={0:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" role="img" aria-label="Toiture avec panneaux photovoltaïques, accès par échelle, bord de toiture sans garde-corps"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe3f5"/><stop offset="1" stop-color="#eef5fb"/></linearGradient><linearGradient id="pv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c4f86"/><stop offset="1" stop-color="#16305a"/></linearGradient></defs><rect width="520" height="300" fill="url(#sky)"/><circle cx="455" cy="48" r="22" fill="#ffd66b" opacity=".85"/><rect x="0" y="262" width="520" height="38" fill="#9aa3ad"/><rect x="60" y="150" width="400" height="112" fill="#d9d3c7"/><rect x="60" y="150" width="400" height="112" fill="none" stroke="#b9b1a3" stroke-width="2"/><g fill="#b9c4cf" stroke="#8e99a5"><rect x="110" y="190" width="46" height="32"/><rect x="200" y="190" width="46" height="32"/><rect x="290" y="190" width="46" height="32"/></g><rect x="375" y="200" width="56" height="62" fill="#8a8073"/><polygon points="40,150 480,150 420,92 100,92" fill="#7d8792"/><line x1="40" y1="150" x2="480" y2="150" stroke="#55606b" stroke-width="4"/><g transform="translate(0,0)"><g fill="url(#pv)" stroke="#c9d6e6" stroke-width="1.2"><polygon points="130,140 190,140 200,112 145,112"/><polygon points="200,140 260,140 266,112 211,112"/><polygon points="270,140 330,140 333,112 278,112"/><polygon points="340,140 400,140 399,112 344,112"/></g><g stroke="#9fb4cf" stroke-width=".8" opacity=".8"><line x1="160" y1="140" x2="172" y2="112"/><line x1="230" y1="140" x2="238" y2="112"/><line x1="300" y1="140" x2="305" y2="112"/><line x1="370" y1="140" x2="371" y2="112"/><line x1="137" y1="126" x2="197" y2="126"/><line x1="205" y1="126" x2="263" y2="126"/><line x1="274" y1="126" x2="331" y2="126"/><line x1="342" y1="126" x2="399" y2="126"/></g></g><!-- ladder --><g stroke="#c8781e" stroke-width="5" stroke-linecap="round"><line x1="22" y1="268" x2="52" y2="136"/><line x1="44" y1="268" x2="74" y2="136"/></g><g stroke="#c8781e" stroke-width="3.5"><line x1="25" y1="252" x2="47" y2="252"/><line x1="29" y1="234" x2="51" y2="234"/><line x1="33" y1="216" x2="55" y2="216"/><line x1="37" y1="198" x2="59" y2="198"/><line x1="41" y1="180" x2="63" y2="180"/><line x1="45" y1="162" x2="67" y2="162"/><line x1="49" y1="144" x2="71" y2="144"/></g><!-- missing guardrail markers --><g stroke="#e5484d" stroke-width="2.5" stroke-dasharray="7 6" fill="none"><line x1="40" y1="141" x2="480" y2="141"/></g><g font-family="Arial,Helvetica,sans-serif" font-weight="700"><g transform="translate(470,170)"><polygon points="0,-26 24,16 -24,16" fill="#fbd34d" stroke="#1f2a36" stroke-width="2.5" stroke-linejoin="round"/><text x="0" y="11" text-anchor="middle" font-size="24" fill="#1f2a36">!</text></g><rect x="150" y="56" width="220" height="26" rx="13" fill="#e5484d"/><text x="260" y="74" text-anchor="middle" font-size="13" fill="#fff">Bord de toiture sans garde-corps</text><rect x="78" y="236" width="128" height="24" rx="12" fill="#1f2a36"/><text x="142" y="253" text-anchor="middle" font-size="12" fill="#fff">Accès par échelle</text></g></svg>`};
+const D={"act": ["Employeur AXA", "Manager AXA", "Ingénieur AXA", "Référent prévention AXA", "CSE", "CSSCT", "Médecin du travail", "IPRP", "Inspection du travail", "CARSAT / CRAMIF", "INRS", "ANACT / ARACT", "Direction du site client", "Responsable HSE client", "Responsable maintenance", "Accompagnateur", "Opérateurs du site", "Sauveteur secouriste du travail", "Coordonnateur SPS", "Organisme de vérification", "Installateur ou prestataire qui pilote un essai"], "mis": ["Évaluer les risques professionnels", "Organiser la prévention", "Adapter la charge de travail", "Fournir les moyens de protection", "Informer sur les risques du site", "Contrôler l'application du droit du travail", "Analyser les accidents du travail", "Proposer des aménagements de poste", "Coordonner la prévention", "Produire des ressources scientifiques", "Accompagner l'amélioration des conditions de travail", "Réaliser les vérifications techniques", "Organiser les accès", "Alerter sur une situation dangereuse", "Porter les premiers secours", "Partager les connaissances du terrain", "Accompagner l'évaluation des risques", "Sécuriser les installations", "Soutenir les décisions de non-exposition", "Respecter les consignes de sécurité", "Décider de mon exposition : refuser, me retirer, tracer", "Piloter un essai et fixer son périmètre"], "doc": [{"t": "DUERP", "n": "R", "r": "Tout employeur (C. trav., art. R. 4121-1)."}, {"t": "Plan de prévention", "n": "C", "r": "Entreprise extérieure intervenant chez une entreprise utilisatrice ; écrit au-delà de 400 h sur 12 mois ou pour des travaux dangereux (art. R. 4512-6 et R. 4512-7). Application à une visite d'ingénieur : à valider avec AXA."}, {"t": "Inspection commune préalable — démarche et compte rendu éventuel", "n": "C", "r": "Préalable à l'intervention d'une entreprise extérieure (art. R. 4512-2)."}, {"t": "PAPRIPACT", "n": "C", "r": "Entreprises d'au moins 50 salariés, présenté au CSE (art. L. 2312-27)."}, {"t": "Titre d'habilitation électrique", "n": "C", "r": "Travailleurs effectuant des opérations sur ou au voisinage des installations électriques (art. R. 4544-9)."}, {"t": "Autorisation de conduite", "n": "C", "r": "Conduite de certains équipements mobiles et de levage (art. R. 4323-56)."}, {"t": "Permis de feu", "n": "O", "r": "Outil de maîtrise des travaux par points chauds, souvent exigé par le site ou l'assureur."}, {"t": "Fiche de données de sécurité", "n": "R", "r": "Fournie par le fournisseur des produits dangereux (règlement REACH, art. 31) ; tenue à disposition."}, {"t": "PPSPS", "n": "C", "r": "Entreprises intervenant sur un chantier soumis à coordination SPS (art. L. 4532-9)."}, {"t": "PGC SPS", "n": "C", "r": "Chantiers soumis à coordination, selon leur catégorie (art. L. 4532-8)."}, {"t": "Protocole de sécurité", "n": "C", "r": "Opérations de chargement et de déchargement par une entreprise extérieure (art. R. 4515-4)."}, {"t": "Plan de circulation", "n": "O", "r": "Traduit l'organisation des circulations engins / piétons du site."}, {"t": "Consignes d'évacuation", "n": "C", "r": "Consigne de sécurité incendie selon l'effectif ou les matières présentes (art. R. 4227-37)."}, {"t": "Livret d'accueil sécurité", "n": "O", "r": "Outil d'information des visiteurs et intervenants."}, {"t": "Document de consignation", "n": "O", "r": "Formalise la mise en sécurité d'un équipement avant intervention (procédure du site)."}, {"t": "Permis de pénétrer en espace confiné", "n": "O", "r": "Outil recommandé pour encadrer l'accès à un espace confiné."}, {"t": "Rapport de vérification réglementaire", "n": "C", "r": "Selon les équipements et installations soumis à vérification (électricité, levage, etc.)."}, {"t": "Registre de sécurité ERP", "n": "C", "r": "Établissements recevant du public (Code de la construction et de l'habitation)."}], "sit": [{"t": "La toiture", "d": "Le client vous propose d'inspecter ses panneaux photovoltaïques. L'accès se fait par une échelle et les protections collectives sont insuffisantes."}, {"t": "Le TGBT", "d": "Le responsable maintenance souhaite ouvrir une armoire électrique pour vous présenter les équipements."}, {"t": "L'entrepôt", "d": "Vous devez traverser une zone de circulation de chariots sans séparation physique des flux."}, {"t": "Le sprinkler", "d": "Le client souhaite effectuer un essai du groupe motopompe alors que vous vous trouvez à proximité."}, {"t": "La chambre froide", "d": "Vous êtes invité à pénétrer dans une chambre froide à −22 °C sans préparation spécifique."}], "q6": ["Quels acteurs dois-je mobiliser ?", "Quelles sont leurs missions ?", "Quels documents ou informations dois-je consulter ?", "Quelles mesures de prévention doivent être effectives ?", "Quelles sont les limites de responsabilité et d'intervention de chacun ?", "Quelle décision dois-je prendre si une barrière est défaillante ?"], "corr": [{"m": [1, 2, 3, 4, 7, 19], "d": "DUERP, PAPRIPACT, formation, dotation d'EPI, analyse des accidents"}, {"m": [2, 3, 19], "d": "Organisation des visites, temps alloué, soutien quand l'ingénieur renonce (procédures internes à préciser)"}, {"m": [14, 16, 20, 21], "d": "Rapport de visite, trace d'une zone non visitée, remontée d'incident"}, {"m": [2, 17], "d": "DUERP (salarié désigné compétent, art. L. 4644-1)"}, {"m": [7, 11, 14], "d": "Consultation sur le PAPRIPACT, enquêtes, droit d'alerte"}, {"m": [7, 11], "d": "Inspections, enquêtes, propositions (missions déléguées par le CSE)"}, {"m": [8, 17], "d": "Préconisations, aménagements, fiche d'entreprise"}, {"m": [11, 17], "d": "Études, diagnostics, analyses"}, {"m": [6], "d": "Observations, décisions et actes de contrôle ; arrêt temporaire de certains travaux (art. L. 4731-1)"}, {"m": [11, 17], "d": "Recommandations, préconisations, contrôle"}, {"m": [10], "d": "Guides et ressources techniques"}, {"m": [11], "d": "Méthodes et accompagnement sur les conditions de travail"}, {"m": [1, 2, 5, 9, 13], "d": "DUERP du site, consignes d'évacuation, registre de sécurité ERP ; coordination générale des mesures de prévention avec les entreprises extérieures (C. trav., art. R. 4511-5) ; plan de prévention si applicable"}, {"m": [5, 9, 17], "d": "Livret d'accueil, plan de circulation, permis de feu, inspection commune préalable"}, {"m": [12, 18], "d": "Document de consignation, rapports de vérification, permis d'espace confiné"}, {"m": [5, 13, 16], "d": "Consignes du site, plan de circulation"}, {"m": [14, 16, 20], "d": "Connaissance du terrain, autorisations de conduite ; droit d'alerte de tout travailleur (art. L. 4131-1)"}, {"m": [14, 15], "d": "Protéger, alerter, secourir ; organisation des secours du site"}, {"m": [9], "d": "PGC SPS, registre-journal (chantiers concernés)"}, {"m": [12], "d": "Rapports de vérification réglementaire"}, {"m": [22], "d": "Mode opératoire de l'essai, procès-verbal ; inspection commune et plan de prévention s'il intervient comme entreprise extérieure"}], "csit": [{"act": "Direction du site, responsable maintenance, accompagnateur ; manager AXA en soutien", "mis": "Organiser les accès (13), sécuriser (18), décider de mon exposition (21)", "doc": "Plans de toiture, état de la ligne de vie ou des garde-corps, vérification des EPI antichute", "mes": "Protection collective en place, accès sûr ; sinon observation depuis le sol, photos du site, drone opéré par le site", "lim": "Le client organise ses accès ; il ne décide pas de mon exposition. Je ne monte pas sur un EPI prêté non vérifié.", "dec": "NO GO : examen sur documents et photos, limite tracée"}, {"act": "Responsable maintenance (électricien habilité), organisme de vérification", "mis": "Réaliser les vérifications (12), sécuriser les installations (18)", "doc": "Dernier rapport de vérification électrique, thermographie, titres d'habilitation", "mes": "Armoire fermée ou écrans en place ; aucune approche des pièces nues sous tension", "lim": "Une habilitation de type H0B0 concerne un non-électricien : aucune opération d'ordre électrique.", "dec": "NO GO à l'approche : observation à distance ou sur documents"}, {"act": "Direction du site, responsable HSE, accompagnateur, caristes", "mis": "Informer (5), organiser les accès (13), partager le terrain (16)", "doc": "Plan de circulation, consignes d'accueil, autorisations de conduite", "mes": "Cheminement piéton matérialisé, contact visuel avec les caristes, arrêt temporaire de circulation à la demande", "lim": "Je ne régule pas la circulation du site : je demande et j'attends.", "dec": "SUSPENDRE jusqu'à un cheminement sûr, ou contourner"}, {"act": "Installateur ou prestataire qui pilote l'essai, responsable maintenance, accompagnateur", "mis": "Piloter l'essai et fixer son périmètre (22), informer (5)", "doc": "Mode opératoire de l'essai, procès-verbal ; inspection commune et plan de prévention si le prestataire est une entreprise extérieure", "mes": "Zone d'exclusion balisée, observation hors de l'axe des tuyauteries, protections auditives", "lim": "Le prestataire pilote ; je ne touche à rien et je ne signe pas le PV comme engageant l'assureur (selon les procédures AXA).", "dec": "SUSPENDRE : je sors de la zone avant le démarrage, j'observe à distance, je demande le relevé"}, {"act": "Direction du site, responsable HSE, accompagnateur", "mis": "Informer (5), fournir les moyens de protection (4), organiser les accès (13)", "doc": "Consignes d'accès, dispositif d'ouverture intérieure et d'alarme", "mes": "Tenue grand froid complète, durée limitée, personne à l'extérieur informée", "lim": "Le site fournit l'accès et l'équipement ; je décide d'entrer équipé ou pas.", "dec": "SUSPENDRE : j'entre équipé, ou j'examine sur plans"}], "bar": [{"t": "Organisation AXA", "e": "Employeur, manager ; DUERP", "f": "Temps de visite trop court, pas de consigne de renoncement : la pression passe sur l'ingénieur."}, {"t": "Site client", "e": "Direction, HSE, accompagnateur ; consignes, plan de circulation", "f": "Pas d'accueil, pas de consignes : l'ingénieur entre sans information."}, {"t": "Protection technique", "e": "Maintenance, vérificateur ; consignation, rapports", "f": "Garde-corps absent, armoire ouverte : le danger est directement accessible."}, {"t": "Ma décision", "e": "Ingénieur ; mission 21", "f": "Dernière barrière avant l'exposition : si je ne fais pas STOP, plus rien ne me protège."}, {"t": "Alerte et secours", "e": "SST, secours ; consignes d'évacuation", "f": "Personne ne sait alerter : l'accident s'aggrave ou fait une deuxième victime."}]};
+const NAT={R:"Obligation générale",C:"Obligatoire sous conditions",O:"Outil, bonne pratique"};
+const NATD={R:"S'impose de façon générale",C:"S'impose dans certains cas",O:"Recommandé, souvent exigé par le site"};
+const DUR=[600,600,900,600];
+const S={step:0,group:"",sel:null,m1:{map:{},checked:false},m2:{place:{},checked:false},m3:{sit:0,act:[],doc:[],dec:"",txt:"",shown:false},m4:{pick:["","","","",""],gone:-1,shown:false},done:[0,0,0,0]};
+const SAVE=()=>{try{localStorage.setItem("p360_v1",JSON.stringify(Object.assign({},S,{sel:null})))}catch(e){}};
+try{const sv=JSON.parse(localStorage.getItem("p360_v1")||"null");if(sv&&sv.m1&&sv.m4)Object.assign(S,sv,{sel:null})}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let left=DUR[0],tick=null;
+function clockTxt(){return Math.floor(left/60)+":"+String(left%60).padStart(2,"0")}
+function toggleClock(){if(tick){clearInterval(tick);tick=null}else{tick=setInterval(()=>{if(left>0){left--;const c=$("#clk");if(c)c.textContent=clockTxt()}else{clearInterval(tick);tick=null;steps()}},1000)}steps()}
+function resetClock(){if(tick){clearInterval(tick);tick=null}left=DUR[Math.min(S.step,3)];steps()}
+function steps(){
+ const names=["1 · Qui fait quoi ?","2 · Qui détient quoi ?","3 · Qui peut me protéger ?","4 · Mes barrières","Bilan"];
+ $("#steps").innerHTML=names.map((n,i)=>`<button class="step${S.step===i?" on":""}${i<4&&S.done[i]?" done":""}" data-s="${i}">${i<4&&S.done[i]?"✓ ":""}${n}</button>`).join("")+
+ `<div class="tools"><input id="grp" placeholder="Nom de l'équipe" value="${esc(S.group)}" aria-label="Nom de l'équipe"><span class="clock" id="clk">${clockTxt()}</span><button id="tg">${tick?"Pause":"Démarrer"}</button><button id="rs">Remettre</button></div>`;
+ document.querySelectorAll(".step").forEach(b=>b.onclick=()=>{S.step=+b.dataset.s;S.sel=null;resetClock();render()});
+ $("#grp").oninput=e=>{S.group=e.target.value;SAVE()};$("#tg").onclick=toggleClock;$("#rs").onclick=resetClock;
+}
+/* ---------- Manche 1 ---------- */
+function m1(){
+ const m=S.m1,a=S.sel;
+ let h=`<div class="cons"><b>Manche 1 — 10 min.</b> Choisissez un acteur, puis touchez les missions qui relèvent de ses compétences. Plusieurs acteurs peuvent contribuer à une même mission : argumentez avant de valider. En 10 minutes, mieux vaut 8 acteurs bien argumentés que 21 survolés : commencez par ceux que vous croisez en visite.<div class="q">Question à poser : quel impact cet acteur a-t-il sur ma sécurité pendant la visite ?</div></div><div class="g2"><div class="panel"><h2>Acteurs (${D.act.length})</h2><div class="cards">`;
+ D.act.forEach((x,i)=>{const n=(m.map[i]||[]).length;let cls="card a"+(a===i?" sel":"");
+  if(m.checked){const exp=D.corr[i].m,got=m.map[i]||[];const all=exp.every(e=>got.includes(e));if(got.length)cls+=all?" ok":(got.some(g=>exp.includes(g))?" inc":" ko")}
+  h+=`<button class="${cls}" data-a="${i}"><span class="n">${i+1}</span>${esc(x)}<small>${n} mission${n>1?"s":""}</small></button>`});
+ h+=`</div></div><div class="panel"><h2>${a==null?"Missions — choisissez d'abord un acteur":"Missions de : "+esc(D.act[a])}</h2><div class="cards">`;
+ D.mis.forEach((x,j)=>{const on=a!=null&&(m.map[a]||[]).includes(j+1);let cls="card m"+(on?" sel":"")+(a==null?" dim":"");
+  if(m.checked&&a!=null){const exp=D.corr[a].m.includes(j+1);cls="card m"+(on&&exp?" ok":on&&!exp?" deb":!on&&exp?" miss":" dim")}
+  h+=`<button class="${cls}" data-m="${j+1}"><span class="n">${j+1}</span>${esc(x)}</button>`});
+ h+=`</div>${m.checked&&a!=null?`<p class="rep"><b>Repère pour ${esc(D.act[a])} :</b> missions ${D.corr[a].m.join(", ")} · ${esc(D.corr[a].d)}</p>`:""}</div></div>`;
+ let tot=0,ok=0,extra=0,done=0;D.corr.forEach((c,i)=>{const g=m.map[i]||[];if(!g.length)return;done++;tot+=c.m.length;ok+=g.filter(x=>c.m.includes(x)).length;extra+=g.filter(x=>!c.m.includes(x)).length});
+ h+=`<div class="bar"><button class="pri" id="v">Comparer aux repères</button><button id="cc">${m.full?"Masquer":"Afficher"} le corrigé complet</button><button id="nx">Manche suivante →</button>${m.checked?`<span class="score">${done} acteur${done>1?"s":""} traité${done>1?"s":""} sur ${D.act.length} · repères trouvés : ${ok}/${tot} · à débattre : ${extra}</span>`:""}</div>`;
+ if(m.checked)h+=`<p class="note"><b>Acteurs</b> — vert : toutes les missions repères trouvées ; jaune : repères en partie trouvés ; rouge : aucune mission repère ; sans couleur : acteur pas encore traité. <b>Missions de l'acteur choisi</b> — vert : repère trouvé ; orange pointillé : hors repère, à faire argumenter (ce n'est pas une faute) ; pointillé gris : repère oublié. Le corrigé est volontairement non exclusif. Un seul acteur porte la mission 21 « Décider de mon exposition » : l'ingénieur AXA. Alerter (14) concerne en réalité tout travailleur (C. trav., art. L. 4131-1).</p>`;
+ if(m.full)h+=`<div class="panel"><h2>Corrigé complet (repères non exclusifs)</h2><table class="stack"><tr><th>Acteur</th><th>Missions repères</th><th>Documents, ressources</th></tr>${D.act.map((x,i)=>`<tr><td><b>${esc(x)}</b></td><td>${D.corr[i].m.map(k=>k+". "+esc(D.mis[k-1])).join("<br>")}</td><td>${esc(D.corr[i].d)}</td></tr>`).join("")}</table></div>`;
+ $("#main").innerHTML=h;
+ document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{S.sel=+b.dataset.a;render()});
+ document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{if(S.sel==null)return;const k=+b.dataset.m,l=m.map[S.sel]||(m.map[S.sel]=[]);const p=l.indexOf(k);p<0?l.push(k):l.splice(p,1);render()});
+ $("#v").onclick=()=>{m.checked=true;S.done[0]=1;if(S.sel==null)S.sel=2;render()};
+ $("#cc").onclick=()=>{m.full=!m.full;m.checked=true;S.done[0]=1;render()};
+ $("#nx").onclick=()=>{S.done[0]=1;S.step=1;S.sel=null;resetClock();render()};
+}
+/* ---------- Manche 2 ---------- */
+function m2(){
+ const m=S.m2;
+ let h=`<div class="cons"><b>Manche 2 — 10 min.</b> Touchez un document, puis la colonne où il va. Pour chacun, dites aussi quel acteur le détient et à quoi il vous sert en visite.</div><div class="panel" style="margin-bottom:14px"><h2>Documents à classer</h2><div class="cards">`;
+ const pool=D.doc.map((d,i)=>i).filter(i=>!(i in m.place));
+ h+=pool.length?pool.map(i=>`<button class="card d${S.sel===i?" sel":""}" data-d="${i}"><span class="n">${i+1}</span>${esc(D.doc[i].t)}</button>`).join(""):`<span class="note">Tous les documents sont classés.</span>`;
+ h+=`</div></div><div class="g3">`;
+ ["R","C","O"].forEach(k=>{h+=`<div class="col" data-c="${k}"><h3>${NAT[k]}</h3><p>${NATD[k]}</p><div class="cards">`;
+  Object.keys(m.place).filter(i=>m.place[i]===k).forEach(i=>{const d=D.doc[i];let cls="card d";if(m.checked)cls+=d.n===k?" ok":" ko";
+   h+=`<button class="${cls}" data-p="${i}"><span class="n">${+i+1}</span>${esc(d.t)}${m.checked?`<span class="rep">${d.n!==k?"Attendu : "+NAT[d.n]+". ":""}${esc(d.r)}</span>`:""}</button>`});
+  h+=`</div></div>`});
+ const ok=Object.keys(m.place).filter(i=>m.place[i]===D.doc[i].n).length;
+ h+=`</div><div class="bar"><button class="pri" id="v">Vérifier</button><button id="nx">Manche suivante →</button>${m.checked?`<span class="score">Bien classés : ${ok}/${D.doc.length}</span>`:""}</div><p class="note">Repères indicatifs : l'applicabilité dépend de la nature exacte de l'intervention. Le lien entre la visite d'un ingénieur et le plan de prévention reste à valider avec AXA.</p>`;
+ $("#main").innerHTML=h;
+ document.querySelectorAll("[data-d]").forEach(b=>b.onclick=e=>{e.stopPropagation();S.sel=+b.dataset.d;render()});
+ document.querySelectorAll("[data-p]").forEach(b=>b.onclick=e=>{e.stopPropagation();delete m.place[b.dataset.p];m.checked=false;render()});
+ document.querySelectorAll("[data-c]").forEach(c=>c.onclick=()=>{if(S.sel==null)return;m.place[S.sel]=c.dataset.c;S.sel=null;m.checked=false;render()});
+ $("#v").onclick=()=>{m.checked=true;S.done[1]=1;render()};
+ $("#nx").onclick=()=>{S.done[1]=1;S.step=2;S.sel=null;resetClock();render()};
+}
+/* ---------- Manche 3 ---------- */
+function m3(){
+ const m=S.m3,s=D.sit[m.sit],c=D.csit[m.sit];
+ let h=`<div class="cons"><b>Manche 3 — 15 min.</b> Choisissez votre situation, puis sélectionnez les acteurs et les documents utiles, notez les mesures et les limites de chacun, et prenez votre décision.<div class="q">${D.q6.map((q,i)=>(i+1)+". "+esc(q)).join(" · ")}</div></div>`;
+ h+=`<div class="sits">${D.sit.map((x,i)=>`<button class="step${m.sit===i?" on":""}" data-sit="${i}">${esc(x.t)}</button>`).join("")}</div>`;
+ h+=`<div class="sit${SIMG[m.sit]?" hasimg":""}"><div class="sitxt"><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></div>${SIMG[m.sit]?`<div class="sitimg">${SIMG[m.sit]}</div>`:""}</div><div class="g2"><div class="panel"><h2>Acteurs à mobiliser</h2><div class="cards">${D.act.map((x,i)=>`<button class="card a${m.act.includes(i)?" sel":""}" data-ta="${i}">${esc(x)}</button>`).join("")}</div></div>`;
+ h+=`<div class="panel"><h2>Documents ou informations à consulter</h2><div class="cards">${D.doc.map((x,i)=>`<button class="card d${m.doc.includes(i)?" sel":""}" data-td="${i}">${esc(x.t)}</button>`).join("")}</div>`;
+ h+=`<h2 style="margin-top:14px">Mesures effectives · limites de chacun</h2><textarea id="tx" placeholder="Ce qui doit être en place, ce que chacun peut et ne peut pas faire…">${esc(m.txt)}</textarea>`;
+ h+=`<h2 style="margin-top:14px">Ma décision si une barrière est défaillante</h2><div class="dec">${["GO","SUSPENDRE","NO GO"].map(d=>`<button class="${m.dec===d?"on":""}" data-dec="${d}">${d}</button>`).join("")}</div></div></div>`;
+ h+=`<div class="bar"><button class="pri" id="v">Afficher le corrigé</button><button id="nx">Manche suivante →</button></div>`;
+ if(m.shown){const good=c.dec.startsWith("NO GO")?"NO GO":c.dec.startsWith("SUSPENDRE")?"SUSPENDRE":"GO";
+  h+=`<div class="panel"><h2>Corrigé — ${esc(s.t)}</h2><table class="stack"><tr><th>Question</th><th>Repère</th></tr>${[["Acteurs",c.act],["Missions",c.mis],["Documents",c.doc],["Mesures",c.mes],["Limites",c.lim],["Décision",c.dec]].map(r=>`<tr><td><b>${r[0]}</b></td><td>${esc(r[1])}</td></tr>`).join("")}</table><p class="score">${m.dec?(m.dec===good?"Décision juste : "+good:"Votre décision : "+m.dec+" · repère : "+good+" — argumentez"):"Pas de décision choisie"}</p></div>`}
+ $("#main").innerHTML=h;
+ document.querySelectorAll("[data-sit]").forEach(b=>b.onclick=()=>{m.sit=+b.dataset.sit;m.act=[];m.doc=[];m.dec="";m.txt="";m.shown=false;render()});
+ const tg=(l,v)=>{const p=l.indexOf(v);p<0?l.push(v):l.splice(p,1)};
+ document.querySelectorAll("[data-ta]").forEach(b=>b.onclick=()=>{tg(m.act,+b.dataset.ta);render()});
+ document.querySelectorAll("[data-td]").forEach(b=>b.onclick=()=>{tg(m.doc,+b.dataset.td);render()});
+ document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{m.dec=b.dataset.dec;render()});
+ $("#tx").oninput=e=>m.txt=e.target.value;
+ $("#v").onclick=()=>{m.shown=true;S.done[2]=1;render()};
+ $("#nx").onclick=()=>{S.done[2]=1;S.step=3;resetClock();render()};
+}
+/* ---------- Manche 4 ---------- */
+function m4(){
+ const m=S.m4;
+ const opts=`<option value="">— choisir une carte —</option><optgroup label="Acteurs">${D.act.map(x=>`<option>${esc(x)}</option>`).join("")}</optgroup><optgroup label="Documents">${D.doc.map(x=>`<option>${esc(x.t)}</option>`).join("")}</optgroup><optgroup label="Missions">${D.mis.map(x=>`<option>${esc(x)}</option>`).join("")}</optgroup>`;
+ let h=`<div class="cons"><b>Manche 4 — 10 min.</b> Posez une carte sur chacune des cinq barrières de votre situation (« ${esc(D.sit[S.m3.sit].t)} »). Puis retirez-en une : que se passe-t-il si cet acteur ne remplit pas sa mission, si ce document manque, si la protection n'est pas effective ?<div class="q">Adaptation pédagogique du modèle des barrières de James Reason : un accident survient quand les défaillances de plusieurs barrières s'alignent.</div></div><div class="chain">`;
+ D.bar.forEach((b,i)=>{const gone=m.gone===i;h+=`<div class="bar5${b.t==="Ma décision"?" me":""}${gone?" gone":""}">${gone?'<span class="hole" style="width:34px;height:34px;right:10px;bottom:10px"></span><span class="hole" style="width:18px;height:18px;right:52px;bottom:16px"></span>':""}<h3>${i+1}. ${esc(b.t)}</h3><select data-b="${i}" aria-label="${esc(b.t)}">${opts}</select><div style="margin-top:8px"><button data-g="${i}">${gone?"Remettre":"Retirer"}</button></div>${gone||m.shown?`<div class="why"><b>${gone?"Si elle tombe : ":"Repère : "}</b>${esc(gone?b.f:b.e)}</div>`:""}</div>`});
+ h+=`</div><div class="bar"><button class="pri" id="v">Afficher les repères</button><button id="nx">Voir le bilan →</button></div><p class="note">La dernière barrière avant l'exposition, c'est la décision de l'ingénieur : STOP, puis GO, SUSPENDRE ou NO GO.</p>`;
+ $("#main").innerHTML=h;
+ document.querySelectorAll("[data-b]").forEach(s=>{s.value=m.pick[+s.dataset.b];s.onchange=()=>{m.pick[+s.dataset.b]=s.value}});
+ document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const i=+b.dataset.g;m.gone=m.gone===i?-1:i;render()});
+ $("#v").onclick=()=>{m.shown=true;S.done[3]=1;render()};
+ $("#nx").onclick=()=>{S.done[3]=1;S.step=4;render()};
+}
+/* ---------- Bilan ---------- */
+function bilan(){
+ let tot=0,ok1=0,done1=0;D.corr.forEach((c,i)=>{const g=S.m1.map[i]||[];if(!g.length)return;done1++;tot+=c.m.length;ok1+=g.filter(x=>c.m.includes(x)).length});
+ const ok2=Object.keys(S.m2.place).filter(i=>S.m2.place[i]===D.doc[i].n).length;
+ const c=D.csit[S.m3.sit],good=c.dec.startsWith("NO GO")?"NO GO":c.dec.startsWith("SUSPENDRE")?"SUSPENDRE":"GO";
+ const line=`PRÉVENTION 360° — Équipe : ${S.group||"(sans nom)"} — M1 ${done1} acteurs, ${ok1}/${tot} repères · M2 ${ok2}/${D.doc.length} documents · M3 ${D.sit[S.m3.sit].t} : ${S.m3.dec||"pas de décision"} (repère ${good}) · M4 barrières posées : ${S.m4.pick.filter(Boolean).length}/5`;
+ let h=`<div class="panel"><h2>Bilan${S.group?" — "+esc(S.group):""}</h2><table class="stack"><tr><th>Manche</th><th>Résultat</th></tr><tr><td>1 · Qui fait quoi ?</td><td>${done1} acteurs traités · ${ok1} repères trouvés sur ${tot}</td></tr><tr><td>2 · Qui détient quoi ?</td><td>${ok2} documents bien classés sur ${D.doc.length}</td></tr><tr><td>3 · Qui peut me protéger ?</td><td>${esc(D.sit[S.m3.sit].t)} : ${esc(S.m3.dec||"pas de décision")} · repère ${good}</td></tr><tr><td>4 · Mes barrières</td><td>${S.m4.pick.filter(Boolean).length} barrières posées sur 5</td></tr></table>
+ <h2 style="margin-top:16px">Points de débriefing</h2><ul><li>Un seul acteur décide de votre exposition : vous. Les autres organisent, informent, protègent ou contrôlent.</li><li>Un document ne protège que s'il est connu, à jour et appliqué : lequel demandez-vous désormais avant d'entrer ?</li><li>Quelle barrière tombe le plus souvent dans vos visites réelles ? Qu'est-ce qui la remplace ce jour-là ?</li></ul>
+ <h2 style="margin-top:16px">Envoyer le résultat au formateur</h2><textarea id="ln" readonly>${esc(line)}</textarea><div class="bar"><button class="pri" id="cp">Copier</button><span class="score" id="cpm"></span><button id="rz">Rejouer depuis le début</button></div></div>`;
+ $("#main").innerHTML=h;
+ $("#cp").onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(line);ok=true}catch(e){}if(!ok){const t=$("#ln");t.select();try{ok=document.execCommand("copy")}catch(e){}}$("#cpm").textContent=ok?"Copié":"Sélectionnez le texte et copiez-le"};
+ $("#rz").onclick=()=>{S.m1={map:{},checked:false};S.m2={place:{},checked:false};S.m3={sit:0,act:[],doc:[],dec:"",txt:"",shown:false};S.m4={pick:["","","","",""],gone:-1,shown:false};S.done=[0,0,0,0];S.step=0;S.sel=null;resetClock();render()};
+}
+let last=-1;function render(){SAVE();steps();[m1,m2,m3,m4,bilan][S.step]();if(S.step!==last){window.scrollTo({top:0});last=S.step}}
+$("#go").onclick=()=>{$("#ov").classList.add("hidden")};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){S.sel=null;render()}});
+render();
+}
+</script>
+</body>
+</html>
