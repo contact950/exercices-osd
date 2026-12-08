@@ -32,6 +32,13 @@ import {
 } from 'lucide-react';
 
 // ============================================================================
+// VERSION STAGIAIRE
+// Compilée avec --define:__TRAINEE__=true : pas de mode Architecte (qui expose
+// les corrigés et l'export JSON), contenu figé, bilan à montrer au formateur.
+// ============================================================================
+const TRAINEE = typeof __TRAINEE__ !== 'undefined' && __TRAINEE__ === true;
+
+// ============================================================================
 // DONNÉES PÉDAGOGIQUES INITIALES (5 MODULES - 33 CAS : 6 + 7 + 8 + 6 + 6)
 // ============================================================================
 
@@ -472,7 +479,7 @@ const seededShuffle = (arr, seed) => {
   return a;
 };
 
-const STORAGE_KEY = 'osd_mission_cse_ssct_v1';
+const STORAGE_KEY = TRAINEE ? 'osd_mission_cse_ssct_stagiaire_v1' : 'osd_mission_cse_ssct_v1';
 const EMPTY_PROGRESS = { mod1: [], mod2: [], mod3: [], mod4: [], mod5: [] };
 
 const loadSaved = () => {
@@ -1648,7 +1655,7 @@ export default function App() {
   const [saved] = useState(loadSaved);
 
   // State global des données (éditables dans le Mode Architecte)
-  const [gameData, setGameData] = useState(saved ? saved.gameData : INITIAL_DATA);
+  const [gameData, setGameData] = useState(saved && !TRAINEE ? saved.gameData : INITIAL_DATA);
 
   // Navigation : 'hub' | 'mod1' | 'mod2' | 'mod3' | 'mod4' | 'mod5' | 'architect'
   const [activeView, setActiveView] = useState('hub');
@@ -1660,13 +1667,18 @@ export default function App() {
     saved && saved.completedCases ? { ...EMPTY_PROGRESS, ...saved.completedCases } : EMPTY_PROGRESS
   );
 
+  // Points obtenus au premier passage de chaque cas (pour le bilan)
+  const [caseScores, setCaseScores] = useState(saved && saved.caseScores ? saved.caseScores : {});
+  const [traineeName, setTraineeName] = useState(saved && saved.traineeName ? saved.traineeName : '');
+  const [bilanText, setBilanText] = useState('');
+
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ gameData, score, completedCases }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ gameData, score, completedCases, caseScores, traineeName }));
     } catch (e) {
       // Stockage indisponible (navigation privée, iframe) : le jeu fonctionne sans sauvegarde
     }
-  }, [gameData, score, completedCases]);
+  }, [gameData, score, completedCases, caseScores, traineeName]);
 
   // États internes de jeu pour le module actif
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -1867,6 +1879,7 @@ export default function App() {
     setIsSubmitted(true);
 
     if (!alreadyDone) {
+      setCaseScores((prev) => ({ ...prev, [caseId]: earned }));
       setCompletedCases((prev) => ({
         ...prev,
         [modId]: [...prev[modId], caseId]
@@ -2724,6 +2737,120 @@ export default function App() {
   };
 
   // ==========================================================================
+  // BILAN STAGIAIRE (À MONTRER OU ENVOYER AU FORMATEUR)
+  // ==========================================================================
+  const renderBilan = (enabledList) => {
+    const rows = enabledList.map((m) => {
+      const ids = completedCases[m.id];
+      const pts = ids.reduce((acc, id) => acc + (caseScores[id] || 0), 0);
+      const firstTry = ids.filter((id) => (caseScores[id] || 0) >= 100).length;
+      return { m, done: ids.length, total: gameData[m.id].length, firstTry, pts };
+    });
+
+    const buildText = () => {
+      const date = new Date().toLocaleDateString('fr-FR');
+      return [
+        `${gameData.settings.academyName} – Bilan stagiaire`,
+        `Stagiaire : ${traineeName.trim() || '(non renseigné)'}`,
+        `Date : ${date}`,
+        `Score total : ${score} pts – Grade : ${badge.title}`,
+        `Cas résolus : ${totalCompletedEnabled} / ${totalEnabledQuestions}`,
+        '',
+        ...rows.map((r) => `${r.m.num} – ${r.m.title} : ${r.done}/${r.total} cas, ${r.firstTry} réussi(s) du premier coup, ${r.pts} pts`)
+      ].join('\n');
+    };
+
+    const copyBilan = async () => {
+      const txt = buildText();
+      try {
+        await navigator.clipboard.writeText(txt);
+        setBilanText('');
+        showToast("Bilan copié : collez-le dans un message au formateur.", "success");
+      } catch (e) {
+        setBilanText(txt);
+        showToast("Copie automatique impossible : sélectionnez le texte affiché.", "error");
+      }
+    };
+
+    return (
+      <div className="mt-8 bg-white rounded-2xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div className="flex items-center gap-2 mb-1">
+          <Award className="w-5 h-5 text-amber-500" />
+          <h2 className="text-lg font-extrabold text-slate-900">Mon bilan</h2>
+        </div>
+        <p className="text-xs text-slate-500 mb-4">
+          À montrer au formateur en fin de séance, ou à copier dans un message. Seul le premier passage de chaque cas compte.
+        </p>
+
+        <label className="block text-xs font-bold uppercase text-slate-500 mb-1" htmlFor="trainee-name">
+          Prénom et nom
+        </label>
+        <input
+          id="trainee-name"
+          type="text"
+          value={traineeName}
+          onChange={(e) => setTraineeName(e.target.value)}
+          placeholder="Ex. : Camille Martin"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500"
+        />
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs sm:text-sm">
+            <thead>
+              <tr className="text-left text-slate-500 border-b border-slate-200">
+                <th className="py-2 pr-2 font-bold">Atelier</th>
+                <th className="py-2 px-2 font-bold text-center">Cas</th>
+                <th className="py-2 px-2 font-bold text-center">1er coup</th>
+                <th className="py-2 pl-2 font-bold text-right">Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.m.id} className="border-b border-slate-100">
+                  <td className="py-2 pr-2">
+                    <div className="font-bold text-slate-900">{r.m.num}</div>
+                    <div className="text-slate-500 text-[11px] leading-tight">{r.m.title}</div>
+                  </td>
+                  <td className="py-2 px-2 text-center font-semibold">{r.done}/{r.total}</td>
+                  <td className="py-2 px-2 text-center font-semibold">{r.firstTry}</td>
+                  <td className="py-2 pl-2 text-right font-extrabold">{r.pts}</td>
+                </tr>
+              ))}
+              <tr>
+                <td className="py-2 pr-2 font-extrabold text-slate-900">Total</td>
+                <td className="py-2 px-2 text-center font-extrabold">{totalCompletedEnabled}/{totalEnabledQuestions}</td>
+                <td className="py-2 px-2 text-center font-extrabold">{rows.reduce((a, r) => a + r.firstTry, 0)}</td>
+                <td className="py-2 pl-2 text-right font-extrabold text-amber-600">{score}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            onClick={copyBilan}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
+          >
+            <Copy className="w-4 h-4" /> Copier mon bilan
+          </button>
+          <span className="text-[11px] text-slate-500">
+            Vos résultats restent sur cet appareil : rien n’est envoyé automatiquement.
+          </span>
+        </div>
+        {bilanText && (
+          <textarea
+            readOnly
+            rows={8}
+            value={bilanText}
+            onFocus={(e) => e.target.select()}
+            className="mt-3 w-full p-3 rounded-xl bg-slate-50 text-slate-800 font-mono text-xs border border-slate-300"
+          />
+        )}
+      </div>
+    );
+  };
+
+  // ==========================================================================
   // RENDU DU TABLEAU DE BORD D'ACCUEIL ("QG DU CSE")
   // ==========================================================================
   const renderHub = () => {
@@ -2804,8 +2931,10 @@ export default function App() {
                       setScore(0);
                       setStreak(0);
                       setCompletedCases({ mod1: [], mod2: [], mod3: [], mod4: [], mod5: [] });
+                      setCaseScores({});
+                      setBilanText('');
                       setConfirmReset(false);
-                      showToast("Progression remise à zéro pour une nouvelle équipe d'élus !", "success");
+                      showToast(TRAINEE ? "Progression remise à zéro." : "Progression remise à zéro pour une nouvelle équipe d'élus !", "success");
                     }}
                     className="px-2.5 py-1 rounded bg-rose-600 text-white text-xs font-bold"
                   >
@@ -2820,12 +2949,14 @@ export default function App() {
                 </div>
               )}
 
+              {!TRAINEE && (
               <button
                 onClick={() => setActiveView('architect')}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition"
               >
                 <Wrench className="w-4 h-4" /> Mode Architecte (Éditeur & Réglages)
               </button>
+              )}
             </div>
           </div>
         </div>
@@ -2865,12 +2996,14 @@ export default function App() {
             <p className="text-slate-600 font-medium mb-4">
               Aucun module n'est actuellement activé pour cette session.
             </p>
+            {!TRAINEE && (
             <button
               onClick={() => setActiveView('architect')}
               className="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm"
             >
               Ouvrir le Mode Architecte pour activer des modules
             </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -2925,6 +3058,7 @@ export default function App() {
             })}
 
             {/* Carte d'accès direct au Mode Architecte dans la grille */}
+            {!TRAINEE && (
             <div
               onClick={() => setActiveView('architect')}
               className="cursor-pointer bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border-2 border-dashed border-amber-300 hover:border-amber-500 p-6 shadow-sm transition-all flex flex-col justify-between"
@@ -2949,8 +3083,11 @@ export default function App() {
                 <Wrench className="w-4 h-4" /> Configurer & Créer des cas
               </div>
             </div>
+            )}
           </div>
         )}
+
+        {TRAINEE && renderBilan(enabledList)}
       </div>
     );
   };
@@ -2984,6 +3121,7 @@ export default function App() {
             <div className="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-extrabold text-amber-400">
               {score} pts
             </div>
+            {!TRAINEE && (
             <button
               onClick={() => setActiveView(activeView === 'architect' ? 'hub' : 'architect')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
@@ -2997,6 +3135,7 @@ export default function App() {
                 {activeView === 'architect' ? 'Quitter l’Architecte' : 'Mode Architecte'}
               </span>
             </button>
+            )}
           </div>
         </div>
       </header>
@@ -3036,6 +3175,7 @@ export default function App() {
             case 'mod5':
               return renderMod5();
             case 'architect':
+              if (TRAINEE) return renderHub();
               return (
                 <ArchitectWorkshop
                   gameData={gameData}
@@ -3059,12 +3199,16 @@ export default function App() {
           <span>
             <strong>Mission CSE : L'Académie SSCT</strong> — Référentiels Code du travail (L.4121-1 et s., L.2312-8) & Code de la Sécurité Sociale (L.411-1, L.411-2).
           </span>
+          {TRAINEE ? (
+            <span>OSD Formation · Version stagiaire</span>
+          ) : (
           <button
             onClick={() => setActiveView('architect')}
             className="text-slate-700 font-bold hover:underline"
           >
             Personnaliser la session dans l’Atelier de l’Architecte →
           </button>
+          )}
         </div>
       </footer>
     </div>
