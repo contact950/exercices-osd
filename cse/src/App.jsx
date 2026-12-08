@@ -495,6 +495,34 @@ const loadSaved = () => {
   }
 };
 
+// Adresse du script Google Apps Script qui reçoit les bilans (version stagiaire).
+// Vide = envoi automatique désactivé : le bouton copie alors le bilan.
+const RESULTS_ENDPOINT = '';
+
+// Libellés lisibles des réponses (bilan et Google Sheet)
+const LABELS = {
+  riskType: { direct: 'Risque direct', differe: 'Risque différé', cache: 'Risque caché' },
+  level: { primaire: 'Prévention primaire', secondaire: 'Prévention secondaire', tertiaire: 'Prévention tertiaire' },
+  protectionType: { epc: 'EPC (protection collective)', epi: 'EPI (protection individuelle)', org: 'Substitution / organisation / humain' },
+  category: { reactif: 'Indicateur réactif', actif: 'Indicateur actif', proactif: 'Indicateur proactif', qvt: 'Indicateur QVT / QVCT' },
+  verdict: { at: 'Accident du travail', trajet: 'Accident de trajet', prive: 'Hors AT / hors trajet' },
+  stage: { reactif: '1. Réactif', dependant: '2. Dépendant', independant: '3. Indépendant', interdependant: '4. Interdépendant' }
+};
+
+// Une ligne de correction : question, réponse donnée, réponse attendue, juste ou non
+const mkLine = (q, given, expected, map) => ({
+  q,
+  given: given === '' || given === null || given === undefined ? '—' : String(map ? (map[given] ?? given) : given),
+  expected: String(map ? (map[expected] ?? expected) : expected),
+  ok: given === expected
+});
+
+const caseLabel = (modId, item) =>
+  ({ mod1: item.context, mod2: item.riskTitle, mod3: item.label, mod4: item.title, mod5: item.context }[modId] || item.id);
+
+const r1 = (n) => Math.round(n * 10) / 10;
+const fmt1 = (n) => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 const countCases = (data) => ['mod1', 'mod2', 'mod3', 'mod4', 'mod5'].reduce((n, k) => n + data[k].length, 0);
 
 // ============================================================================
@@ -1672,13 +1700,20 @@ export default function App() {
   const [traineeName, setTraineeName] = useState(saved && saved.traineeName ? saved.traineeName : '');
   const [bilanText, setBilanText] = useState('');
 
+  // Réponses détaillées au premier passage de chaque cas : { [caseId]: { ratio, lines } }
+  const [caseResults, setCaseResults] = useState(saved && saved.caseResults ? saved.caseResults : {});
+  const [sentAt, setSentAt] = useState(saved && saved.sentAt ? saved.sentAt : '');
+  const [sendStatus, setSendStatus] = useState('idle'); // idle | sending | sent | error
+  const [confirmPartial, setConfirmPartial] = useState(false);
+  const [scrollToBilan, setScrollToBilan] = useState(false);
+
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ gameData, score, completedCases, caseScores, traineeName }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ gameData, score, completedCases, caseScores, traineeName, caseResults, sentAt }));
     } catch (e) {
       // Stockage indisponible (navigation privée, iframe) : le jeu fonctionne sans sauvegarde
     }
-  }, [gameData, score, completedCases, caseScores, traineeName]);
+  }, [gameData, score, completedCases, caseScores, traineeName, caseResults, sentAt]);
 
   // États internes de jeu pour le module actif
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -1847,12 +1882,28 @@ export default function App() {
       setCurrentIndex(currentIndex + 1);
       resetTurnState();
     } else {
-      showToast("Bravo ! Vous avez terminé cet atelier terrain.", "success");
+      const allDone = modulesMeta.every(
+        (m) => !gameData.settings.enabledModules[m.id] || gameData[m.id].every((it) => completedCases[m.id].includes(it.id))
+      );
+      if (TRAINEE && allDone) {
+        showToast("Test terminé ! Découvrez votre note sur 20 et envoyez votre bilan au formateur.", "success");
+        setScrollToBilan(true);
+      } else {
+        showToast("Bravo ! Vous avez terminé cet atelier terrain.", "success");
+      }
       setActiveView('hub');
     }
   };
 
-  const registerOutcome = (modId, caseId, isFullSuccess, partialRatio = 0) => {
+  useEffect(() => {
+    if (scrollToBilan && activeView === 'hub') {
+      const el = document.getElementById('bilan');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setScrollToBilan(false);
+    }
+  }, [scrollToBilan, activeView]);
+
+  const registerOutcome = (modId, caseId, isFullSuccess, partialRatio = 0, lines = []) => {
     const basePoints = 100;
     let earned = 0;
     const alreadyDone = completedCases[modId].includes(caseId);
@@ -1880,6 +1931,7 @@ export default function App() {
 
     if (!alreadyDone) {
       setCaseScores((prev) => ({ ...prev, [caseId]: earned }));
+      setCaseResults((prev) => ({ ...prev, [caseId]: { ratio: isFullSuccess ? 1 : partialRatio, lines } }));
       setCompletedCases((prev) => ({
         ...prev,
         [modId]: [...prev[modId], caseId]
@@ -1904,7 +1956,14 @@ export default function App() {
     const totalParts = 5;
     const scoreParts = goodCount + (typeOk ? 1 : 0);
     const isPerfect = scoreParts === totalParts;
-    registerOutcome('mod1', item.id, isPerfect, scoreParts / totalParts);
+    const lines = [
+      mkLine('Danger', m1Answers.danger, item.elements.danger),
+      mkLine('Situation dangereuse', m1Answers.situation, item.elements.situation),
+      mkLine('Événement déclencheur', m1Answers.declencheur, item.elements.declencheur),
+      mkLine('Dommage', m1Answers.dommage, item.elements.dommage),
+      mkLine('Type de risque', m1Answers.riskType, item.riskType, LABELS.riskType)
+    ];
+    registerOutcome('mod1', item.id, isPerfect, scoreParts / totalParts, lines);
   };
 
   // Validation Module 2
@@ -1914,14 +1973,18 @@ export default function App() {
     const typeOk = m2Answers.protectionType === item.protectionType;
     const isPerfect = levelOk && typeOk;
     const partial = (levelOk ? 0.5 : 0) + (typeOk ? 0.5 : 0);
-    registerOutcome('mod2', item.id, isPerfect, partial);
+    const lines = [
+      mkLine('Niveau de prévention', m2Answers.level, item.level, LABELS.level),
+      mkLine('Nature de la mesure', m2Answers.protectionType, item.protectionType, LABELS.protectionType)
+    ];
+    registerOutcome('mod2', item.id, isPerfect, partial, lines);
   };
 
   // Validation Module 3
   const submitMod3 = () => {
     const item = gameData.mod3[currentIndex];
     const ok = m3Answer === item.category;
-    registerOutcome('mod3', item.id, ok, 0);
+    registerOutcome('mod3', item.id, ok, 0, [mkLine("Famille d'indicateur", m3Answer, item.category, LABELS.category)]);
   };
 
   // Validation Module 4
@@ -1931,14 +1994,18 @@ export default function App() {
     const bonusOk = m4Answers.bonusIndex === item.bonusCorrectIndex;
     const isPerfect = verdictOk && bonusOk;
     const partial = (verdictOk ? 0.6 : 0) + (bonusOk ? 0.4 : 0);
-    registerOutcome('mod4', item.id, isPerfect, partial);
+    const lines = [
+      mkLine('Qualification', m4Answers.verdict, item.verdict, LABELS.verdict),
+      mkLine('Question bonus', m4Answers.bonusIndex, item.bonusCorrectIndex, item.bonusOptions)
+    ];
+    registerOutcome('mod4', item.id, isPerfect, partial, lines);
   };
 
   // Validation Module 5
   const submitMod5 = () => {
     const item = gameData.mod5[currentIndex];
     const ok = m5Answer === item.stage;
-    registerOutcome('mod5', item.id, ok, 0);
+    registerOutcome('mod5', item.id, ok, 0, [mkLine('Stade de culture sécurité', m5Answer, item.stage, LABELS.stage)]);
   };
 
   // ==========================================================================
@@ -2739,58 +2806,200 @@ export default function App() {
   // ==========================================================================
   // BILAN STAGIAIRE (À MONTRER OU ENVOYER AU FORMATEUR)
   // ==========================================================================
-  const renderBilan = (enabledList) => {
-    const rows = enabledList.map((m) => {
-      const ids = completedCases[m.id];
-      const pts = ids.reduce((acc, id) => acc + (caseScores[id] || 0), 0);
-      const firstTry = ids.filter((id) => (caseScores[id] || 0) >= 100).length;
-      return { m, done: ids.length, total: gameData[m.id].length, firstTry, pts };
+  // Note sur 20 : chaque atelier activé pèse la même part (4 pts sur 5 ateliers).
+  // Seul le premier passage compte ; un cas non traité compte zéro.
+  const computeGrade = (enabledList) => {
+    const perAtelier = enabledList.length ? 20 / enabledList.length : 0;
+    const ateliers = enabledList.map((m) => {
+      const results = gameData[m.id].map((item) => ({ item, res: caseResults[item.id] || null }));
+      const sum = results.reduce((acc, r) => acc + (r.res ? r.res.ratio : 0), 0);
+      return {
+        m,
+        max: perAtelier,
+        note: results.length ? r1((perAtelier * sum) / results.length) : 0,
+        done: results.filter((r) => r.res).length,
+        perfect: results.filter((r) => r.res && r.res.ratio >= 1).length,
+        total: results.length,
+        results
+      };
     });
-
-    const buildText = () => {
-      const date = new Date().toLocaleDateString('fr-FR');
-      return [
-        `${gameData.settings.academyName} – Bilan stagiaire`,
-        `Stagiaire : ${traineeName.trim() || '(non renseigné)'}`,
-        `Date : ${date}`,
-        `Score total : ${score} pts – Grade : ${badge.title}`,
-        `Cas résolus : ${totalCompletedEnabled} / ${totalEnabledQuestions}`,
-        '',
-        ...rows.map((r) => `${r.m.num} – ${r.m.title} : ${r.done}/${r.total} cas, ${r.firstTry} réussi(s) du premier coup, ${r.pts} pts`)
-      ].join('\n');
+    const done = ateliers.reduce((acc, x) => acc + x.done, 0);
+    const total = ateliers.reduce((acc, x) => acc + x.total, 0);
+    return {
+      ateliers,
+      note20: r1(ateliers.reduce((acc, x) => acc + x.note, 0)),
+      done,
+      total,
+      perfect: ateliers.reduce((acc, x) => acc + x.perfect, 0),
+      complete: total > 0 && done === total
     };
+  };
 
-    const copyBilan = async () => {
-      const txt = buildText();
+  const buildBilanText = (g) => {
+    const errors = [];
+    g.ateliers.forEach((a) =>
+      a.results.forEach((r, i) => {
+        if (!r.res) {
+          errors.push(`${a.m.num} · Cas ${i + 1} (${caseLabel(a.m.id, r.item)}) : non traité`);
+          return;
+        }
+        r.res.lines.filter((l) => !l.ok).forEach((l) => {
+          errors.push(`${a.m.num} · Cas ${i + 1} (${caseLabel(a.m.id, r.item)}) – ${l.q} : répondu « ${l.given} », attendu « ${l.expected} »`);
+        });
+      })
+    );
+    return [
+      `${gameData.settings.academyName} – Bilan stagiaire`,
+      `Prénom : ${traineeName.trim() || '(non renseigné)'}`,
+      `Date : ${new Date().toLocaleString('fr-FR')}`,
+      `Note : ${fmt1(g.note20)} / 20 (${g.complete ? 'test terminé' : 'test incomplet'} – ${g.done}/${g.total} cas traités, ${g.perfect} entièrement justes)`,
+      '',
+      ...g.ateliers.map((a) => `${a.m.num} – ${a.m.title} : ${fmt1(a.note)} / ${fmt1(a.max)} (${a.perfect}/${a.total} cas entièrement justes)`),
+      '',
+      errors.length ? 'Erreurs et cas non traités :' : 'Aucune erreur.',
+      ...errors
+    ].join('\n');
+  };
+
+  const buildPayload = (g) => ({
+    app: 'mission-cse-ssct',
+    v: 1,
+    envoiId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    prenom: traineeName.trim().slice(0, 40),
+    dateAppareil: new Date().toLocaleString('fr-FR'),
+    statut: g.complete ? 'Terminé' : 'Incomplet',
+    note20: g.note20,
+    casFaits: g.done,
+    casTotal: g.total,
+    casReussis: g.perfect,
+    points: score,
+    ateliers: g.ateliers.map((a) => ({
+      atelier: a.m.num,
+      titre: a.m.title,
+      note: a.note,
+      max: r1(a.max),
+      casFaits: a.done,
+      casTotal: a.total,
+      casReussis: a.perfect
+    })),
+    detail: g.ateliers.flatMap((a) =>
+      a.results.flatMap((r, i) =>
+        r.res
+          ? r.res.lines.map((l) => ({
+              atelier: a.m.num,
+              cas: i + 1,
+              intitule: caseLabel(a.m.id, r.item),
+              question: l.q,
+              reponse: l.given,
+              attendu: l.expected,
+              resultat: l.ok ? 'Juste' : 'Faux'
+            }))
+          : [{ atelier: a.m.num, cas: i + 1, intitule: caseLabel(a.m.id, r.item), question: '—', reponse: '—', attendu: '—', resultat: 'Non traité' }]
+      )
+    )
+  });
+
+  const renderBilan = (enabledList) => {
+    const g = computeGrade(enabledList);
+
+    const copyBilan = async (silent = false) => {
+      const txt = buildBilanText(g);
       try {
         await navigator.clipboard.writeText(txt);
         setBilanText('');
-        showToast("Bilan copié : collez-le dans un message au formateur.", "success");
+        if (!silent) showToast("Bilan copié : collez-le dans un message au formateur.", "success");
+        return true;
       } catch (e) {
         setBilanText(txt);
-        showToast("Copie automatique impossible : sélectionnez le texte affiché.", "error");
+        if (!silent) showToast("Copie automatique impossible : sélectionnez le texte affiché.", "error");
+        return false;
       }
     };
 
+    const handleSend = async (force = false) => {
+      if (!traineeName.trim()) {
+        showToast("Indiquez d'abord votre prénom.", "error");
+        const el = document.getElementById('trainee-name');
+        if (el) el.focus();
+        return;
+      }
+      if (!g.complete && !force) {
+        setConfirmPartial(true);
+        return;
+      }
+      setConfirmPartial(false);
+      if (!RESULTS_ENDPOINT) {
+        const ok = await copyBilan(true);
+        showToast(
+          ok
+            ? "Envoi automatique pas encore activé : bilan copié, collez-le dans un message au formateur."
+            : "Envoi automatique pas encore activé : copiez le texte affiché et envoyez-le au formateur.",
+          "error"
+        );
+        return;
+      }
+      setSendStatus('sending');
+      try {
+        await fetch(RESULTS_ENDPOINT, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(buildPayload(g))
+        });
+        setSentAt(new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }));
+        setSendStatus('sent');
+        showToast("Bilan envoyé au formateur. Merci !", "success");
+      } catch (e) {
+        setSendStatus('error');
+        showToast("Envoi impossible : vérifiez la connexion internet.", "error");
+      }
+    };
+
+    const status = (res) => {
+      if (!res) return { label: 'Non traité', cls: 'bg-slate-100 text-slate-500' };
+      if (res.ratio >= 1) return { label: 'Juste', cls: 'bg-emerald-100 text-emerald-800' };
+      if (res.ratio > 0) return { label: 'Partiel', cls: 'bg-amber-100 text-amber-800' };
+      return { label: 'Faux', cls: 'bg-rose-100 text-rose-800' };
+    };
+
     return (
-      <div className="mt-8 bg-white rounded-2xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm">
+      <div id="bilan" className="mt-8 mb-8 bg-white rounded-2xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-20">
         <div className="flex items-center gap-2 mb-1">
           <Award className="w-5 h-5 text-amber-500" />
           <h2 className="text-lg font-extrabold text-slate-900">Mon bilan</h2>
         </div>
         <p className="text-xs text-slate-500 mb-4">
-          À montrer au formateur en fin de séance, ou à copier dans un message. Seul le premier passage de chaque cas compte.
+          Seul le premier passage de chaque cas compte. Chaque atelier vaut {fmt1(enabledList.length ? 20 / enabledList.length : 0)} points.
         </p>
 
+        <div
+          className={`rounded-xl p-4 mb-4 border ${
+            g.complete ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'
+          }`}
+        >
+          <div className={`text-xs font-extrabold uppercase tracking-wider ${g.complete ? 'text-emerald-700' : 'text-slate-500'}`}>
+            {g.complete ? 'Note finale' : 'Note provisoire'}
+          </div>
+          <div className="text-4xl font-extrabold text-slate-900 mt-1">
+            {fmt1(g.note20)} <span className="text-lg font-bold text-slate-500">/ 20</span>
+          </div>
+          <p className="text-xs text-slate-600 mt-1">
+            {g.complete
+              ? `Test terminé : ${g.perfect} cas entièrement justes sur ${g.total}.`
+              : `${g.done} cas traités sur ${g.total} : les cas non traités comptent zéro. Terminez tous les ateliers pour obtenir votre note finale.`}
+          </p>
+        </div>
+
         <label className="block text-xs font-bold uppercase text-slate-500 mb-1" htmlFor="trainee-name">
-          Prénom et nom
+          Votre prénom (ou un pseudo)
         </label>
         <input
           id="trainee-name"
           type="text"
+          maxLength={40}
           value={traineeName}
           onChange={(e) => setTraineeName(e.target.value)}
-          placeholder="Ex. : Camille Martin"
+          placeholder="Ex. : Camille"
           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500"
         />
 
@@ -2799,53 +3008,134 @@ export default function App() {
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-200">
                 <th className="py-2 pr-2 font-bold">Atelier</th>
-                <th className="py-2 px-2 font-bold text-center">Cas</th>
-                <th className="py-2 px-2 font-bold text-center">1er coup</th>
-                <th className="py-2 pl-2 font-bold text-right">Points</th>
+                <th className="py-2 px-2 font-bold text-center">Traités</th>
+                <th className="py-2 px-2 font-bold text-center">Justes</th>
+                <th className="py-2 pl-2 font-bold text-right">Note</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.m.id} className="border-b border-slate-100">
+              {g.ateliers.map((a) => (
+                <tr key={a.m.id} className="border-b border-slate-100">
                   <td className="py-2 pr-2">
-                    <div className="font-bold text-slate-900">{r.m.num}</div>
-                    <div className="text-slate-500 text-[11px] leading-tight">{r.m.title}</div>
+                    <div className="font-bold text-slate-900">{a.m.num}</div>
+                    <div className="text-slate-500 text-[11px] leading-tight">{a.m.title}</div>
                   </td>
-                  <td className="py-2 px-2 text-center font-semibold">{r.done}/{r.total}</td>
-                  <td className="py-2 px-2 text-center font-semibold">{r.firstTry}</td>
-                  <td className="py-2 pl-2 text-right font-extrabold">{r.pts}</td>
+                  <td className="py-2 px-2 text-center font-semibold">{a.done}/{a.total}</td>
+                  <td className="py-2 px-2 text-center font-semibold">{a.perfect}</td>
+                  <td className="py-2 pl-2 text-right font-extrabold whitespace-nowrap">
+                    {fmt1(a.note)} / {fmt1(a.max)}
+                  </td>
                 </tr>
               ))}
               <tr>
                 <td className="py-2 pr-2 font-extrabold text-slate-900">Total</td>
-                <td className="py-2 px-2 text-center font-extrabold">{totalCompletedEnabled}/{totalEnabledQuestions}</td>
-                <td className="py-2 px-2 text-center font-extrabold">{rows.reduce((a, r) => a + r.firstTry, 0)}</td>
-                <td className="py-2 pl-2 text-right font-extrabold text-amber-600">{score}</td>
+                <td className="py-2 px-2 text-center font-extrabold">{g.done}/{g.total}</td>
+                <td className="py-2 px-2 text-center font-extrabold">{g.perfect}</td>
+                <td className="py-2 pl-2 text-right font-extrabold text-amber-600 whitespace-nowrap">{fmt1(g.note20)} / 20</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
-            onClick={copyBilan}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
-          >
-            <Copy className="w-4 h-4" /> Copier mon bilan
-          </button>
-          <span className="text-[11px] text-slate-500">
-            Vos résultats restent sur cet appareil : rien n’est envoyé automatiquement.
-          </span>
+        <div className="mt-5">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Détail des réponses</h3>
+          {g.ateliers.map((a) => (
+            <details key={a.m.id} className="mb-2 rounded-xl border border-slate-200 bg-slate-50">
+              <summary className="cursor-pointer px-3.5 py-2.5 text-sm font-bold text-slate-900">
+                {a.m.num} · {a.perfect}/{a.total} justes · {fmt1(a.note)} / {fmt1(a.max)}
+              </summary>
+              <div className="px-3 pb-3 space-y-2.5">
+                {a.results.map((r, i) => {
+                  const st = status(r.res);
+                  return (
+                    <div key={r.item.id} className="bg-white rounded-lg border border-slate-200 p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="text-xs font-bold text-slate-900">
+                          Cas {i + 1} · {caseLabel(a.m.id, r.item)}
+                        </div>
+                        <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${st.cls}`}>{st.label}</span>
+                      </div>
+                      {r.res && (
+                        <ul className="mt-2 space-y-1.5">
+                          {r.res.lines.map((l, k) => (
+                            <li key={k} className="text-xs leading-snug">
+                              <span className={`font-bold ${l.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                {l.ok ? '✓' : '✗'} {l.q} :
+                              </span>{' '}
+                              <span className="text-slate-800">{l.given}</span>
+                              {!l.ok && <div className="pl-4 text-emerald-800">Attendu : {l.expected}</div>}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          ))}
         </div>
-        {bilanText && (
-          <textarea
-            readOnly
-            rows={8}
-            value={bilanText}
-            onFocus={(e) => e.target.select()}
-            className="mt-3 w-full p-3 rounded-xl bg-slate-50 text-slate-800 font-mono text-xs border border-slate-300"
-          />
-        )}
+
+        <div className="mt-5 pt-4 border-t border-slate-200">
+          {confirmPartial ? (
+            <div className="rounded-xl bg-amber-50 border border-amber-300 p-3.5">
+              <p className="text-sm font-semibold text-amber-900">
+                Vous n'avez pas terminé le test ({g.done}/{g.total} cas) : les cas non traités compteront zéro. Envoyer quand même ?
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  onClick={() => handleSend(true)}
+                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm"
+                >
+                  Oui, envoyer
+                </button>
+                <button
+                  onClick={() => setConfirmPartial(false)}
+                  className="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-sm"
+                >
+                  Non, je continue
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={() => handleSend(false)}
+                disabled={sendStatus === 'sending'}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-sm shadow transition"
+              >
+                <Upload className="w-4 h-4" />
+                {sendStatus === 'sending' ? 'Envoi en cours…' : sentAt ? 'Renvoyer mon bilan' : 'Envoyer mon bilan au formateur'}
+              </button>
+              <button
+                onClick={() => copyBilan(false)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-sm transition"
+              >
+                <Copy className="w-4 h-4" /> Copier mon bilan
+              </button>
+            </div>
+          )}
+          {sentAt && sendStatus !== 'error' && (
+            <p className="mt-2 text-xs font-semibold text-emerald-700">✓ Bilan envoyé le {sentAt}.</p>
+          )}
+          {sendStatus === 'error' && (
+            <p className="mt-2 text-xs font-semibold text-rose-700">
+              L'envoi n'a pas abouti. Vérifiez la connexion et réessayez, ou copiez votre bilan pour l'envoyer par message.
+            </p>
+          )}
+          <p className="mt-2 text-[11px] text-slate-500">
+            Seuls votre prénom (ou pseudo) et vos résultats sont transmis à OSD Formation, pour le suivi et l'archivage de la formation.
+          </p>
+          {bilanText && (
+            <textarea
+              readOnly
+              rows={8}
+              value={bilanText}
+              onFocus={(e) => e.target.select()}
+              className="mt-3 w-full p-3 rounded-xl bg-slate-50 text-slate-800 font-mono text-xs border border-slate-300"
+            />
+          )}
+        </div>
       </div>
     );
   };
@@ -2855,6 +3145,7 @@ export default function App() {
   // ==========================================================================
   const renderHub = () => {
     const enabledList = modulesMeta.filter((m) => gameData.settings.enabledModules[m.id]);
+    const testComplete = TRAINEE && computeGrade(enabledList).complete;
 
     return (
       <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
@@ -2932,6 +3223,10 @@ export default function App() {
                       setStreak(0);
                       setCompletedCases({ mod1: [], mod2: [], mod3: [], mod4: [], mod5: [] });
                       setCaseScores({});
+                      setCaseResults({});
+                      setSentAt('');
+                      setSendStatus('idle');
+                      setConfirmPartial(false);
                       setBilanText('');
                       setConfirmReset(false);
                       showToast(TRAINEE ? "Progression remise à zéro." : "Progression remise à zéro pour une nouvelle équipe d'élus !", "success");
@@ -2982,6 +3277,9 @@ export default function App() {
             </span>
           </div>
         )}
+
+        {/* Test terminé : le bilan passe en tête de page */}
+        {testComplete && renderBilan(enabledList)}
 
         {/* Grille des 5 Ateliers Terrain */}
         <div className="mb-4 flex items-center justify-between">
@@ -3087,7 +3385,7 @@ export default function App() {
           </div>
         )}
 
-        {TRAINEE && renderBilan(enabledList)}
+        {TRAINEE && !testComplete && renderBilan(enabledList)}
       </div>
     );
   };
