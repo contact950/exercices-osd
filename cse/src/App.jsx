@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ShieldCheck,
   HardHat,
@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 
 // ============================================================================
-// DONNÉES PÉDAGOGIQUES INITIALES (5 MODULES COMPLETS - 6 CAS PAR MODULE)
+// DONNÉES PÉDAGOGIQUES INITIALES (5 MODULES - 33 CAS : 6 + 7 + 8 + 6 + 6)
 // ============================================================================
 
 const INITIAL_DATA = {
@@ -56,7 +56,7 @@ const INITIAL_DATA = {
     {
       id: 'm1-1',
       context: "Entrepôt Logistique - Allée de préparation B",
-      icon: " forklift",
+      icon: "forklift",
       story: "Une flaque d'huile hydraulique s'est formée au sol près du quai. Karim traverse rapidement l'allée les bras chargés de colis, son pied glisse sur l'huile et il chute lourdement sur le poignet.",
       elements: {
         danger: "Flaque d'huile hydraulique rendant le sol glissant",
@@ -99,15 +99,15 @@ const INITIAL_DATA = {
       id: 'm1-3',
       context: "Maintenance Industrielle - Presse Hydraulique",
       icon: "wrench",
-      story: "L'électricité de la presse a bien été coupée pour maintenance, mais un accumulateur pneumatique interne est resté sous haute pression sans manomètre visible. En desserrant un raccord, le vérin se détend brutalement et percute la main du technicien.",
+      story: "L'électricité de la presse a bien été coupée pour maintenance, mais un accumulateur hydraulique interne est resté sous haute pression sans manomètre visible. En desserrant un raccord, le vérin se détend brutalement et percute la main du technicien.",
       elements: {
-        danger: "Énergie pneumatique résiduelle emprisonnée sous haute pression",
+        danger: "Énergie hydraulique résiduelle stockée dans l'accumulateur sous haute pression",
         situation: "Technicien démontant un organe mécanique non purgé",
         declencheur: "Desserrage du raccord libérant brutalement la pression du vérin",
         dommage: "Écrasement sévère de la main"
       },
       optionsPool: [
-        "Énergie pneumatique résiduelle emprisonnée sous haute pression",
+        "Énergie hydraulique résiduelle stockée dans l'accumulateur sous haute pression",
         "Technicien démontant un organe mécanique non purgé",
         "Desserrage du raccord libérant brutalement la pression du vérin",
         "Écrasement sévère de la main"
@@ -199,7 +199,7 @@ const INITIAL_DATA = {
       level: "secondaire",
       protectionType: "epi",
       hint: "Le danger est toujours présent dans l'air ambiant ; on interpose une barrière individuelle sur le salarié pour limiter l'inhalation.",
-      explanation: "C'est un EPI (Équipement de Protection Individuelle) relevant de la Prévention Secondaire : le danger n'est pas supprimé, on protège l'individu exposé pour éviter ou réduire l'atteinte à sa santé. L'EPI ne doit intervenir qu'en complément d'un EPC ou lorsque l'EPC est techniquement impossible."
+      explanation: "C'est un EPI (Équipement de Protection Individuelle) relevant de la Prévention Secondaire : le danger n'est pas supprimé, on protège l'individu exposé pour éviter ou réduire l'atteinte à sa santé. L'EPI ne doit intervenir qu'en complément d'un EPC ou lorsque l'EPC est techniquement impossible. Nuance pour le débriefing : en santé publique (OMS), un EPI relève de la prévention primaire puisqu'il vise à éviter l'apparition de la maladie. Le classement dépend du cadre retenu : annoncez-le aux stagiaires."
     },
     {
       id: 'm2-3',
@@ -213,7 +213,7 @@ const INITIAL_DATA = {
     {
       id: 'm2-4',
       riskTitle: "Salarié souffrant d'une hernie discale opérée suite à des manutentions",
-      action: "Aménager son poste avec le médecin du travail, organiser un mi-temps thérapeutique et installer une table élévatrice dédiée pour son maintien dans l'emploi.",
+      action: "Aménager son poste avec le médecin du travail, organiser un temps partiel thérapeutique et installer une table élévatrice dédiée pour son maintien dans l'emploi.",
       level: "tertiaire",
       protectionType: "org",
       hint: "Le dommage sur la santé a déjà eu lieu : l'objectif est d'éviter l'aggravation, la rechute ou la désinsertion professionnelle.",
@@ -240,11 +240,11 @@ const INITIAL_DATA = {
     {
       id: 'm2-7',
       riskTitle: "Manutentions répétitives de bacs de 15 kg sur ligne de conditionnement",
-      action: "Organiser une formation PRAP (Gestes et Postures) et un suivi médical renforcé pour détecter précocement les premières douleurs articulaires.",
+      action: "Organiser une formation « gestes et postures » centrée sur les techniques de port de charge, et un suivi médical renforcé pour détecter précocement les premières douleurs articulaires.",
       level: "secondaire",
       protectionType: "org",
       hint: "Les bacs pèsent toujours 15 kg, mais on donne aux salariés des outils pour mieux faire face au risque et dépister tôt les TMS.",
-      explanation: "Prévention Secondaire (Mesure organisationnelle/humaine) : on ne supprime pas le poids des bacs (qui relèverait du primaire via mécanisation ou réduction du conditionnement), mais on outille les salariés pour réduire l'impact et on dépiste précocement les premiers symptômes."
+      explanation: "Prévention Secondaire (Mesure organisationnelle/humaine) : on ne supprime pas le poids des bacs (qui relèverait du primaire via mécanisation ou réduction du conditionnement), mais on outille les salariés pour réduire l'impact et on dépiste précocement les premiers symptômes. Attention : ne pas confondre avec la formation PRAP (INRS), qui vise à rendre le salarié acteur de la prévention, capable d'analyser sa situation de travail et de proposer des améliorations."
     }
   ],
 
@@ -268,7 +268,7 @@ const INITIAL_DATA = {
       id: 'm3-3',
       label: "Nombre de presqu'accidents (near-miss) et situations dangereuses remontés et traités avant tout dommage",
       category: "proactif",
-      hint: "Pyramide de Bird : capter les signaux faibles à la base avant qu'ils ne deviennent un accident grave.",
+      hint: "Pyramide de Bird : capter les signaux faibles à la base avant qu'ils ne deviennent un accident grave (les ratios de Bird restent discutés).",
       explanation: "Indicateur Proactif majeur ! Un nombre élevé de remontées de presqu'accidents (suivies d'actions correctives) est signe d'une excellente vigilance anticipative et d'un climat de confiance (pas de sanction pour qui signale)."
     },
     {
@@ -290,7 +290,7 @@ const INITIAL_DATA = {
       label: "Nombre d'inspections communes SSCT réalisées sur le terrain par les élus du CSE cette année (4 sur 4 prévues)",
       category: "actif",
       hint: "Suivi de la réalisation effective des missions légales régulières de contrôle et de prévention.",
-      explanation: "Indicateur Actif : l'article L.2312-13 prévoit que le CSE procède à intervalles réguliers à des inspections en matière de santé, sécurité et conditions de travail (au moins 4 par an comme réunions SSCT)."
+      explanation: "Indicateur Actif : l'article L.2312-13 prévoit que le CSE procède « à intervalles réguliers » à des inspections en matière de santé, sécurité et conditions de travail, sans en fixer le nombre. Le chiffre de 4 correspond aux réunions annuelles minimales portant sur la SSCT (L.2315-27) : le CSE fixe lui-même son calendrier d'inspections."
     },
     {
       id: 'm3-7',
@@ -304,7 +304,7 @@ const INITIAL_DATA = {
       label: "Évolution du turnover volontaire et du micro-absentéisme de courte durée (1 à 3 jours) dans un service donné",
       category: "qvt",
       hint: "En démographie sociale, la fuite ou les courtes absences répétées dans une équipe signalent souvent un mal-être organisationnel.",
-      explanation: "Indicateur QVT / Alerte RPS : un turnover anormal ou un absentéisme de courte durée localisé est un thermomètre précieux de dégradation des conditions de travail ou du management pour les élus CSE."
+      explanation: "Indicateur QVT / Alerte RPS : un turnover anormal ou un absentéisme de courte durée localisé est un thermomètre précieux de dégradation des conditions de travail ou du management pour les élus CSE. Nuance : c'est aussi un indicateur de résultat (constat a posteriori) appliqué au champ QVCT."
     }
   ],
 
@@ -372,7 +372,7 @@ const INITIAL_DATA = {
     },
     {
       id: 'm4-5',
-      title: "Dossier #105 : Coupure pendant la pause déjeuner au restaurant inter-entreprises",
+      title: "Dossier #105 : Renversé pendant la pause déjeuner",
       scenario: "À 12h35, Marc se rend à pied au restaurant habituel où il déjeune tous les midis pendant sa pause méridienne. En traversant le passage piéton sur l'avenue entre son bureau et ce lieu habituel de repas, il est renversé par une trottinette électrique.",
       verdict: "trajet",
       bonusQuestion: "Quelle différence majeure existe entre l'Accident de Trajet et l'Accident du Travail concernant la protection contre le licenciement ?",
@@ -382,7 +382,7 @@ const INITIAL_DATA = {
         "Il n'existe strictement aucune différence juridique en droit du travail."
       ],
       bonusCorrectIndex: 0,
-      hint: "Relisez l'article L.411-2 du CSS : quels sont les 3 extrémités couvertes par le trajet ? 1) Résidence, 2) Lieu de travail, 3) Lieu où le salarié prend habituellement ses repas !",
+      hint: "Relisez l'article L.411-2 du CSS : quelles sont les trois extrémités couvertes par le trajet ? 1) Résidence, 2) Lieu de travail, 3) Lieu où le salarié prend habituellement ses repas !",
       explanation: "Accident de Trajet ! L'article L.411-2 couvre le parcours entre le lieu de travail et le restaurant, la cantine externe ou tout lieu où le salarié prend habituellement ses repas. Attention élus CSE : point juridique fondamental, en droit du travail (Code du travail), le salarié en arrêt pour accident de trajet est assimilé à un arrêt maladie simple (pas de protection spéciale licenciement L.1226-9), alors qu'en droit de la Sécurité Sociale il est indemnisé comme un AT !"
     },
     {
@@ -454,6 +454,41 @@ const INITIAL_DATA = {
     }
   ]
 };
+
+// ============================================================================
+// UTILITAIRES : MÉLANGE DÉTERMINISTE & SAUVEGARDE LOCALE
+// ============================================================================
+const seededShuffle = (arr, seed) => {
+  const a = [...arr];
+  let x = Math.floor(seed * 2147483646) + 1;
+  const rnd = () => {
+    x = (x * 16807) % 2147483647;
+    return (x - 1) / 2147483646;
+  };
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+const STORAGE_KEY = 'osd_mission_cse_ssct_v1';
+const EMPTY_PROGRESS = { mod1: [], mod2: [], mod3: [], mod4: [], mod5: [] };
+
+const loadSaved = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const d = parsed && parsed.gameData;
+    if (!d || !d.settings || !['mod1', 'mod2', 'mod3', 'mod4', 'mod5'].every((k) => Array.isArray(d[k]))) return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+};
+
+const countCases = (data) => ['mod1', 'mod2', 'mod3', 'mod4', 'mod5'].reduce((n, k) => n + data[k].length, 0);
 
 // ============================================================================
 // UTILITAIRES DE RANGS & BADGES CSE
@@ -677,6 +712,930 @@ const BradleyCurveSVG = ({ selectedStage, onSelectStage, correctStage, isSubmitt
           FORCE DE LA CULTURE SÉCURITÉ & MATURITÉ COLLECTIVE →
         </text>
       </svg>
+      <p className="text-[11px] text-slate-500 mt-2">
+        Courbe de Bradley : modèle développé par DuPont (marque déposée) à partir de ses données internes. C'est une grille de lecture de la culture sécurité, pas une loi empirique validée.
+      </p>
+    </div>
+  );
+};
+
+// ==========================================================================
+// COMPOSANT : MODE ARCHITECTE (ÉDITEUR COMPLET & RÉGLAGES FORMATEUR)
+// Déclaré hors de App pour ne pas être recréé (perte de saisie et d'onglet) à chaque rendu
+// ==========================================================================
+const ArchitectWorkshop = ({ gameData, setGameData, showToast, modulesMeta, totalEnabledQuestions, setActiveView }) => {
+  const [archTab, setArchTab] = useState('settings'); // 'settings' | 'mod1' | 'mod2' | 'mod3' | 'mod4' | 'mod5' | 'export'
+  const [importJsonText, setImportJsonText] = useState('');
+  const [copiedJson, setCopiedJson] = useState(false);
+
+  // États des formulaires de création rapide pour chaque module
+  const [newM1, setNewM1] = useState({
+    context: '',
+    story: '',
+    danger: '',
+    situation: '',
+    declencheur: '',
+    dommage: '',
+    riskType: 'direct',
+    hint: '',
+    explanation: ''
+  });
+
+  const [newM2, setNewM2] = useState({
+    riskTitle: '',
+    action: '',
+    level: 'primaire',
+    protectionType: 'epc',
+    hint: '',
+    explanation: ''
+  });
+
+  const [newM3, setNewM3] = useState({
+    label: '',
+    category: 'proactif',
+    hint: '',
+    explanation: ''
+  });
+
+  const [newM4, setNewM4] = useState({
+    title: '',
+    scenario: '',
+    verdict: 'at',
+    bonusQuestion: '',
+    opt0: '',
+    opt1: '',
+    opt2: '',
+    bonusCorrectIndex: 0,
+    hint: '',
+    explanation: ''
+  });
+
+  const [newM5, setNewM5] = useState({
+    context: '',
+    verbatim: '',
+    stage: 'dependant',
+    hint: '',
+    explanation: ''
+  });
+
+  // Mise à jour des paramètres généraux
+  const updateSetting = (key, value) => {
+    setGameData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        [key]: value
+      }
+    }));
+  };
+
+  const toggleModuleActive = (modKey) => {
+    setGameData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        enabledModules: {
+          ...prev.settings.enabledModules,
+          [modKey]: !prev.settings.enabledModules[modKey]
+        }
+      }
+    }));
+  };
+
+  const deleteQuestion = (modKey, id) => {
+    if (gameData[modKey].length <= 1) {
+      showToast("Gardez au moins 1 cas dans ce module (ou désactivez le module dans les réglages).", "error");
+      return;
+    }
+    setGameData((prev) => ({
+      ...prev,
+      [modKey]: prev[modKey].filter((q) => q.id !== id)
+    }));
+    showToast("Cas supprimé du module.", "success");
+  };
+
+  // Ajout cas Module 1
+  const handleAddM1 = (e) => {
+    e.preventDefault();
+    if (!newM1.context || !newM1.story || !newM1.danger || !newM1.situation || !newM1.declencheur || !newM1.dommage) {
+      showToast("Veuillez remplir le scénario et les 4 éléments du mécanisme d'accident.", "error");
+      return;
+    }
+    const created = {
+      id: `m1-custom-${Date.now()}`,
+      context: newM1.context,
+      icon: 'hardhat',
+      story: newM1.story,
+      elements: {
+        danger: newM1.danger,
+        situation: newM1.situation,
+        declencheur: newM1.declencheur,
+        dommage: newM1.dommage
+      },
+      optionsPool: [newM1.danger, newM1.situation, newM1.declencheur, newM1.dommage],
+      riskType: newM1.riskType,
+      hint: newM1.hint || "Identifiez d'abord la source intrinsèque du dommage (Danger) puis l'exposition de l'opérateur.",
+      explanation: newM1.explanation || "Cas personnalisé ajouté par le formateur SSCT."
+    };
+    setGameData((prev) => ({ ...prev, mod1: [...prev.mod1, created] }));
+    setNewM1({ context: '', story: '', danger: '', situation: '', declencheur: '', dommage: '', riskType: 'direct', hint: '', explanation: '' });
+    showToast("Nouveau cas ajouté dans l'Atelier 1 !", "success");
+  };
+
+  // Ajout cas Module 2
+  const handleAddM2 = (e) => {
+    e.preventDefault();
+    if (!newM2.riskTitle || !newM2.action) {
+      showToast("Veuillez indiquer le risque identifié et la mesure de prévention.", "error");
+      return;
+    }
+    const created = {
+      id: `m2-custom-${Date.now()}`,
+      riskTitle: newM2.riskTitle,
+      action: newM2.action,
+      level: newM2.level,
+      protectionType: newM2.protectionType,
+      hint: newM2.hint || "Demandez-vous si l'action supprime la cause à la source, protège collectivement ou répare après coup.",
+      explanation: newM2.explanation || "Mesure de prévention personnalisée ajoutée par l'architecte du jeu."
+    };
+    setGameData((prev) => ({ ...prev, mod2: [...prev.mod2, created] }));
+    setNewM2({ riskTitle: '', action: '', level: 'primaire', protectionType: 'epc', hint: '', explanation: '' });
+    showToast("Nouvelle mesure ajoutée dans l'Atelier 2 !", "success");
+  };
+
+  // Ajout cas Module 3
+  const handleAddM3 = (e) => {
+    e.preventDefault();
+    if (!newM3.label) {
+      showToast("Veuillez saisir l'intitulé de l'indicateur.", "error");
+      return;
+    }
+    const created = {
+      id: `m3-custom-${Date.now()}`,
+      label: newM3.label,
+      category: newM3.category,
+      hint: newM3.hint || "Cet indicateur regarde-t-il le passé (réactif), le plan en cours (actif), l'amont (proactif) ou le vécu (QVT) ?",
+      explanation: newM3.explanation || "Indicateur personnalisé intégré pour la formation du CSE."
+    };
+    setGameData((prev) => ({ ...prev, mod3: [...prev.mod3, created] }));
+    setNewM3({ label: '', category: 'proactif', hint: '', explanation: '' });
+    showToast("Nouvel indicateur ajouté dans l'Atelier 3 !", "success");
+  };
+
+  // Ajout cas Module 4
+  const handleAddM4 = (e) => {
+    e.preventDefault();
+    if (!newM4.title || !newM4.scenario || !newM4.bonusQuestion || !newM4.opt0 || !newM4.opt1) {
+      showToast("Veuillez remplir le scénario, la question bonus et au moins 2 propositions.", "error");
+      return;
+    }
+    const options = [newM4.opt0, newM4.opt1, newM4.opt2].filter((o) => o.trim() !== '');
+    const created = {
+      id: `m4-custom-${Date.now()}`,
+      title: newM4.title,
+      scenario: newM4.scenario,
+      verdict: newM4.verdict,
+      bonusQuestion: newM4.bonusQuestion,
+      bonusOptions: options,
+      bonusCorrectIndex: Math.min(Number(newM4.bonusCorrectIndex), options.length - 1),
+      hint: newM4.hint || "Vérifiez le lieu exact de l'événement et si le salarié était sous l'autorité de l'employeur.",
+      explanation: newM4.explanation || "Dossier d'enquête personnalisé par le formateur."
+    };
+    setGameData((prev) => ({ ...prev, mod4: [...prev.mod4, created] }));
+    setNewM4({ title: '', scenario: '', verdict: 'at', bonusQuestion: '', opt0: '', opt1: '', opt2: '', bonusCorrectIndex: 0, hint: '', explanation: '' });
+    showToast("Nouveau dossier d'enquête ajouté dans l'Atelier 4 !", "success");
+  };
+
+  // Ajout cas Module 5
+  const handleAddM5 = (e) => {
+    e.preventDefault();
+    if (!newM5.verbatim) {
+      showToast("Veuillez saisir le verbatim ou l'observation terrain.", "error");
+      return;
+    }
+    const created = {
+      id: `m5-custom-${Date.now()}`,
+      context: newM5.context || "Observation terrain personnalisée",
+      verbatim: newM5.verbatim,
+      stage: newM5.stage,
+      hint: newM5.hint || "Analysez le moteur du comportement : instinct, peur du chef, autonomie individuelle ou entraide collective.",
+      explanation: newM5.explanation || "Verbatim de culture sécurité ajouté par l'architecte."
+    };
+    setGameData((prev) => ({ ...prev, mod5: [...prev.mod5, created] }));
+    setNewM5({ context: '', verbatim: '', stage: 'dependant', hint: '', explanation: '' });
+    showToast("Nouveau cas Bradley ajouté dans l'Atelier 5 !", "success");
+  };
+
+  // Export / Import JSON
+  const handleCopyConfig = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(gameData, null, 2));
+      setCopiedJson(true);
+      showToast("Configuration complète copiée dans le presse-papiers !", "success");
+      setTimeout(() => setCopiedJson(false), 2500);
+    } catch (err) {
+      showToast("Impossible de copier automatiquement, sélectionnez le texte JSON ci-dessous.", "error");
+    }
+  };
+
+  const handleDownloadJson = () => {
+    const blob = new Blob([JSON.stringify(gameData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mission-cse-ssct-config.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Fichier JSON téléchargé avec succès !", "success");
+  };
+
+  const handleImportConfig = () => {
+    try {
+      const parsed = JSON.parse(importJsonText);
+      if (!parsed.settings || !parsed.mod1 || !parsed.mod2 || !parsed.mod3 || !parsed.mod4 || !parsed.mod5) {
+        showToast("Format JSON invalide : assurez-vous qu'il contient settings et mod1 à mod5.", "error");
+        return;
+      }
+      setGameData(parsed);
+      setImportJsonText('');
+      showToast("Pack pédagogique importé et appliqué avec succès !", "success");
+    } catch (err) {
+      showToast("Erreur de syntaxe JSON lors de l'importation.", "error");
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+      {/* En-tête Mode Architecte */}
+      <div className="bg-slate-900 text-white rounded-2xl p-6 mb-6 shadow-lg border border-slate-700 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-wide mb-2">
+            <Wrench className="w-3.5 h-3.5" /> Atelier de l'Architecte Formateur
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Construisez votre parcours SSCT sur-mesure
+          </h1>
+          <p className="text-slate-300 text-sm mt-1">
+            Activez les ateliers souhaités, réglez la difficulté pédagogique, créez vos propres cas d'entreprise et exportez votre session.
+          </p>
+        </div>
+        <button
+          onClick={() => setActiveView('hub')}
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-md transition shrink-0"
+        >
+          <Eye className="w-4 h-4" /> Tester le jeu au QG
+        </button>
+      </div>
+
+      {/* Barre d'onglets Architecte */}
+      <div className="flex flex-wrap gap-2 mb-6 bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+        {[
+          { id: 'settings', label: '⚙️ Réglages & Modules' },
+          { id: 'mod1', label: `1. Danger/Dommage (${gameData.mod1.length})` },
+          { id: 'mod2', label: `2. Prévention/EPC-EPI (${gameData.mod2.length})` },
+          { id: 'mod3', label: `3. Indicateurs & QVT (${gameData.mod3.length})` },
+          { id: 'mod4', label: `4. AT vs Trajet (${gameData.mod4.length})` },
+          { id: 'mod5', label: `5. Courbe Bradley (${gameData.mod5.length})` },
+          { id: 'export', label: '💾 Sauvegarde JSON' }
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setArchTab(tab.id)}
+            className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+              archTab === tab.id
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* ONGLET 1 : RÉGLAGES GÉNÉRAUX & ACTIVATION DES MODULES */}
+      {archTab === 'settings' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <Settings className="w-5 h-5 text-amber-500" /> Paramètres de la session de formation
+            </h2>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                Titre personnalisé de votre Académie / Entreprise
+              </label>
+              <input
+                type="text"
+                value={gameData.settings.academyName}
+                onChange={(e) => updateSetting('academyName', e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                Objectif de points pour le diplôme "Expert Référent SSCT"
+              </label>
+              <input
+                type="number"
+                step="100"
+                min="300"
+                max="5000"
+                value={gameData.settings.targetDiplomaScore}
+                onChange={(e) => updateSetting('targetDiplomaScore', Number(e.target.value) || 1000)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <p className="text-xs text-slate-500 mt-1">
+                Astuce : comptez environ 100 pts par cas activé (ex: 500 pts pour une session flash d'1 seul atelier, 1500+ pts pour le parcours complet).
+              </p>
+            </div>
+
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div>
+                  <div className="font-bold text-slate-800 text-sm">Mode Apprentissage (Indices disponibles)</div>
+                  <div className="text-xs text-slate-500">
+                    Désactivez pour passer en "Mode Examen CSE" sans bouton d'indice.
+                  </div>
+                </div>
+                <button
+                  onClick={() => updateSetting('learningMode', !gameData.settings.learningMode)}
+                  className={`w-14 h-8 rounded-full transition p-1 flex items-center ${
+                    gameData.settings.learningMode ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
+                  }`}
+                >
+                  <span className="w-6 h-6 rounded-full bg-white shadow" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div>
+                  <div className="font-bold text-slate-800 text-sm">Bonus de série (Streak)</div>
+                  <div className="text-xs text-slate-500">
+                    Récompense la régularité des bonnes réponses consécutives (+20 à +60 pts).
+                  </div>
+                </div>
+                <button
+                  onClick={() => updateSetting('streakBonus', !gameData.settings.streakBonus)}
+                  className={`w-14 h-8 rounded-full transition p-1 flex items-center ${
+                    gameData.settings.streakBonus ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
+                  }`}
+                >
+                  <span className="w-6 h-6 rounded-full bg-white shadow" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Activation / Désactivation à la carte des 5 ateliers */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Layers className="w-5 h-5 text-emerald-600" /> Modules activés dans la session
+              </h2>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                {totalEnabledQuestions} cas actifs au total
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Composez votre séquence pédagogique : activez 1 ou 2 modules pour un atelier flash de 15 minutes, ou les 5 pour une journée complète SSCT.
+            </p>
+
+            <div className="space-y-2.5">
+              {modulesMeta.map((m) => {
+                const isOn = gameData.settings.enabledModules[m.id];
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex items-center justify-between p-3.5 rounded-xl border transition ${
+                      isOn ? 'bg-white border-slate-300' : 'bg-slate-50 border-slate-200 opacity-60'
+                    }`}
+                  >
+                    <div className="pr-3">
+                      <div className="text-xs font-bold uppercase text-slate-400">{m.num}</div>
+                      <div className="font-bold text-slate-900 text-sm">{m.title}</div>
+                      <div className="text-xs text-slate-500">{m.itemsCount} cas disponibles</div>
+                    </div>
+                    <button
+                      onClick={() => toggleModuleActive(m.id)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${
+                        isOn
+                          ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                          : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                      }`}
+                    >
+                      {isOn ? '✓ Activé' : 'Désactivé'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ÉDITEUR MODULE 1 */}
+      {archTab === 'mod1' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form onSubmit={handleAddM1} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3.5">
+            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <Plus className="w-5 h-5 text-amber-500" /> Créer un nouveau scénario terrain (Module 1)
+            </h3>
+            <input
+              type="text"
+              placeholder="Lieu / Contexte (ex: Quai de déchargement n°3)"
+              value={newM1.context}
+              onChange={(e) => setNewM1({ ...newM1, context: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <textarea
+              rows={3}
+              placeholder="Récit de la scène observée sur le terrain..."
+              value={newM1.story}
+              onChange={(e) => setNewM1({ ...newM1, story: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                placeholder="1. Le Danger (source intrinsèque)"
+                value={newM1.danger}
+                onChange={(e) => setNewM1({ ...newM1, danger: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-amber-300 bg-amber-50/40 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="2. La Situation dangereuse (exposition)"
+                value={newM1.situation}
+                onChange={(e) => setNewM1({ ...newM1, situation: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-sky-300 bg-sky-50/40 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="3. L'Événement déclencheur"
+                value={newM1.declencheur}
+                onChange={(e) => setNewM1({ ...newM1, declencheur: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-orange-300 bg-orange-50/40 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="4. Le Dommage (lésion / pathologie)"
+                value={newM1.dommage}
+                onChange={(e) => setNewM1({ ...newM1, dommage: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-rose-300 bg-rose-50/40 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Typologie du risque :</label>
+              <select
+                value={newM1.riskType}
+                onChange={(e) => setNewM1({ ...newM1, riskType: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-medium"
+              >
+                <option value="direct">Risque Direct (effet immédiat)</option>
+                <option value="differe">Risque Différé (effet à long terme / chronique / MP)</option>
+                <option value="cache">Risque Caché (latent / énergie résiduelle / RPS invisible)</option>
+              </select>
+            </div>
+            <textarea
+              rows={2}
+              placeholder="Explication pédagogique & rappel CSE affichés après validation..."
+              value={newM1.explanation}
+              onChange={(e) => setNewM1({ ...newM1, explanation: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
+            >
+              + Ajouter ce cas à l'Atelier 1
+            </button>
+          </form>
+
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[600px] overflow-y-auto">
+            <h3 className="text-base font-extrabold text-slate-900">Cas existants ({gameData.mod1.length})</h3>
+            {gameData.mod1.map((item, idx) => (
+              <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-amber-700 uppercase">
+                    Cas #{idx + 1} • Risque {item.riskType}
+                  </div>
+                  <div className="font-bold text-slate-900 text-sm">{item.context}</div>
+                  <p className="text-xs text-slate-600 mt-1 line-clamp-2">{item.story}</p>
+                </div>
+                <button
+                  onClick={() => deleteQuestion('mod1', item.id)}
+                  className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
+                  title="Supprimer ce cas"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ÉDITEUR MODULE 2 */}
+      {archTab === 'mod2' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form onSubmit={handleAddM2} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3.5">
+            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <Plus className="w-5 h-5 text-emerald-600" /> Ajouter une action de prévention (Module 2)
+            </h3>
+            <input
+              type="text"
+              placeholder="Risque ciblé (ex: Bruit 90 dB sur presse d'emboutissage)"
+              value={newM2.riskTitle}
+              onChange={(e) => setNewM2({ ...newM2, riskTitle: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <textarea
+              rows={3}
+              placeholder="Mesure proposée à classer par les élus..."
+              value={newM2.action}
+              onChange={(e) => setNewM2({ ...newM2, action: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Niveau de prévention :</label>
+                <select
+                  value={newM2.level}
+                  onChange={(e) => setNewM2({ ...newM2, level: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                >
+                  <option value="primaire">Prévention Primaire (Causes / Source)</option>
+                  <option value="secondaire">Prévention Secondaire (Limiter / Dépister)</option>
+                  <option value="tertiaire">Prévention Tertiaire (Réparer / Maintien)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Famille de mesure :</label>
+                <select
+                  value={newM2.protectionType}
+                  onChange={(e) => setNewM2({ ...newM2, protectionType: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                >
+                  <option value="epc">EPC (Protection Collective)</option>
+                  <option value="epi">EPI (Protection Individuelle)</option>
+                  <option value="org">Mesure Organisationnelle / Humaine / Substitution</option>
+                </select>
+              </div>
+            </div>
+            <textarea
+              rows={2}
+              placeholder="Explication réglementaire (ex: Art. L.4121-2)..."
+              value={newM2.explanation}
+              onChange={(e) => setNewM2({ ...newM2, explanation: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
+            >
+              + Ajouter cette mesure à l'Atelier 2
+            </button>
+          </form>
+
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[600px] overflow-y-auto">
+            <h3 className="text-base font-extrabold text-slate-900">Mesures existantes ({gameData.mod2.length})</h3>
+            {gameData.mod2.map((item, idx) => (
+              <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-emerald-700 uppercase">
+                    #{idx + 1} • {item.level} • {item.protectionType.toUpperCase()}
+                  </div>
+                  <div className="font-bold text-slate-900 text-sm">{item.riskTitle}</div>
+                  <p className="text-xs text-slate-600 mt-1">{item.action}</p>
+                </div>
+                <button
+                  onClick={() => deleteQuestion('mod2', item.id)}
+                  className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ÉDITEUR MODULE 3 */}
+      {archTab === 'mod3' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form onSubmit={handleAddM3} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3.5">
+            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <Plus className="w-5 h-5 text-sky-600" /> Ajouter une carte Indicateur (Module 3)
+            </h3>
+            <textarea
+              rows={3}
+              placeholder="Intitulé de l'indicateur présenté au CSE (ex: Nombre de remontées d'alertes RPS traitées en moins de 15 jours)..."
+              value={newM3.label}
+              onChange={(e) => setNewM3({ ...newM3, label: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Catégorie de l'indicateur :</label>
+              <select
+                value={newM3.category}
+                onChange={(e) => setNewM3({ ...newM3, category: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              >
+                <option value="reactif">Indicateur Réactif (Constat a posteriori : TF, TG, AT)</option>
+                <option value="actif">Indicateur Actif (Suivi opérationnel des actions & formations)</option>
+                <option value="proactif">Indicateur Proactif (Anticipation, presqu'accidents, signaux faibles)</option>
+                <option value="qvt">Indicateur QVT / QVCT (Climat social, charge perçue, turnover)</option>
+              </select>
+            </div>
+            <textarea
+              rows={2}
+              placeholder="Explication méthodologique pour les élus..."
+              value={newM3.explanation}
+              onChange={(e) => setNewM3({ ...newM3, explanation: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
+            >
+              + Ajouter cet indicateur à l'Atelier 3
+            </button>
+          </form>
+
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[600px] overflow-y-auto">
+            <h3 className="text-base font-extrabold text-slate-900">Indicateurs existants ({gameData.mod3.length})</h3>
+            {gameData.mod3.map((item, idx) => (
+              <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-sky-700 uppercase">
+                    #{idx + 1} • {item.category.toUpperCase()}
+                  </div>
+                  <div className="font-medium text-slate-900 text-sm mt-0.5">{item.label}</div>
+                </div>
+                <button
+                  onClick={() => deleteQuestion('mod3', item.id)}
+                  className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ÉDITEUR MODULE 4 */}
+      {archTab === 'mod4' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form onSubmit={handleAddM4} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <Plus className="w-5 h-5 text-rose-600" /> Créer un dossier AT / Trajet (Module 4)
+            </h3>
+            <input
+              type="text"
+              placeholder="Titre du dossier (ex: Dossier #107 : Chute en télétravail)"
+              value={newM4.title}
+              onChange={(e) => setNewM4({ ...newM4, title: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <textarea
+              rows={3}
+              placeholder="Faits détaillés soumis à la commission CSE..."
+              value={newM4.scenario}
+              onChange={(e) => setNewM4({ ...newM4, scenario: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Qualification attendue (celle que retiendrait la CPAM) :</label>
+              <select
+                value={newM4.verdict}
+                onChange={(e) => setNewM4({ ...newM4, verdict: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              >
+                <option value="at">Accident du Travail (AT - Art. L.411-1 CSS)</option>
+                <option value="trajet">Accident de Trajet (Art. L.411-2 CSS)</option>
+                <option value="prive">Hors AT / Hors Trajet (Vie privée)</option>
+              </select>
+            </div>
+            <input
+              type="text"
+              placeholder="Sous-question juridique bonus..."
+              value={newM4.bonusQuestion}
+              onChange={(e) => setNewM4({ ...newM4, bonusQuestion: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Option A"
+              value={newM4.opt0}
+              onChange={(e) => setNewM4({ ...newM4, opt0: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Option B"
+              value={newM4.opt1}
+              onChange={(e) => setNewM4({ ...newM4, opt1: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Option C (facultative)"
+              value={newM4.opt2}
+              onChange={(e) => setNewM4({ ...newM4, opt2: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Bonne réponse à la sous-question :</label>
+              <select
+                value={newM4.bonusCorrectIndex}
+                onChange={(e) => setNewM4({ ...newM4, bonusCorrectIndex: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              >
+                <option value={0}>Option A</option>
+                <option value={1}>Option B</option>
+                <option value={2}>Option C</option>
+              </select>
+            </div>
+            <textarea
+              rows={2}
+              placeholder="Explication juridique complète..."
+              value={newM4.explanation}
+              onChange={(e) => setNewM4({ ...newM4, explanation: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
+            >
+              + Ajouter ce dossier à l'Atelier 4
+            </button>
+          </form>
+
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[650px] overflow-y-auto">
+            <h3 className="text-base font-extrabold text-slate-900">Dossiers existants ({gameData.mod4.length})</h3>
+            {gameData.mod4.map((item) => (
+              <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-rose-700 uppercase">
+                    Verdict : {item.verdict.toUpperCase()}
+                  </div>
+                  <div className="font-bold text-slate-900 text-sm">{item.title}</div>
+                  <p className="text-xs text-slate-600 mt-1 line-clamp-2">{item.scenario}</p>
+                </div>
+                <button
+                  onClick={() => deleteQuestion('mod4', item.id)}
+                  className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ÉDITEUR MODULE 5 */}
+      {archTab === 'mod5' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form onSubmit={handleAddM5} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3.5">
+            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <Plus className="w-5 h-5 text-indigo-600" /> Ajouter un verbatim Courbe de Bradley (Module 5)
+            </h3>
+            <input
+              type="text"
+              placeholder="Contexte d'audit (ex: Équipe maintenance de nuit)"
+              value={newM5.context}
+              onChange={(e) => setNewM5({ ...newM5, context: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <textarea
+              rows={3}
+              placeholder="Citation ou comportement observé sur le terrain..."
+              value={newM5.verbatim}
+              onChange={(e) => setNewM5({ ...newM5, verbatim: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Stade sur la Courbe de Bradley :</label>
+              <select
+                value={newM5.stage}
+                onChange={(e) => setNewM5({ ...newM5, stage: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              >
+                <option value="reactif">1. Réactif (Instinct naturel / Fatalisme)</option>
+                <option value="dependant">2. Dépendant (Supervision / Règles / Contrôle)</option>
+                <option value="independant">3. Indépendant (Engagement personnel / Autonomie)</option>
+                <option value="interdependant">4. Interdépendant (Équipe / Entraide / Vigilance partagée)</option>
+              </select>
+            </div>
+            <textarea
+              rows={2}
+              placeholder="Conseil pour faire progresser la culture sécurité..."
+              value={newM5.explanation}
+              onChange={(e) => setNewM5({ ...newM5, explanation: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
+            >
+              + Ajouter ce cas à l'Atelier 5
+            </button>
+          </form>
+
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[600px] overflow-y-auto">
+            <h3 className="text-base font-extrabold text-slate-900">Verbatims existants ({gameData.mod5.length})</h3>
+            {gameData.mod5.map((item, idx) => (
+              <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-indigo-700 uppercase">
+                    #{idx + 1} • Stade {item.stage.toUpperCase()}
+                  </div>
+                  <div className="text-xs text-slate-500 font-semibold">{item.context}</div>
+                  <p className="text-xs text-slate-700 italic mt-1">{item.verbatim}</p>
+                </div>
+                <button
+                  onClick={() => deleteQuestion('mod5', item.id)}
+                  className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ONGLET EXPORT / IMPORT JSON */}
+      {archTab === 'export' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <Download className="w-5 h-5 text-emerald-600" /> Exporter votre pack de formation
+            </h3>
+            <p className="text-xs text-slate-600">
+              Sauvegardez vos réglages et toutes vos questions personnalisées dans un fichier JSON pour les réutiliser lors de vos prochaines sessions CSE.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={handleDownloadJson}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition"
+              >
+                <Download className="w-4 h-4" /> Télécharger le fichier .JSON
+              </button>
+              <button
+                onClick={handleCopyConfig}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm transition"
+              >
+                {copiedJson ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                {copiedJson ? 'Copié !' : 'Copier le JSON'}
+              </button>
+            </div>
+            <textarea
+              readOnly
+              rows={8}
+              value={JSON.stringify(gameData, null, 2)}
+              className="w-full p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs border border-slate-700"
+            />
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <Upload className="w-5 h-5 text-amber-500" /> Importer un pack personnalisé
+            </h3>
+            <p className="text-xs text-slate-600">
+              Collez ci-dessous une configuration JSON précédemment exportée pour restaurer instantanément vos cas d'entreprise.
+            </p>
+            <textarea
+              rows={8}
+              placeholder='Collez votre JSON ici : { "settings": { ... }, "mod1": [ ... ] }'
+              value={importJsonText}
+              onChange={(e) => setImportJsonText(e.target.value)}
+              className="w-full p-3 rounded-xl bg-slate-50 text-slate-800 font-mono text-xs border border-slate-300"
+            />
+            <div className="flex flex-wrap justify-between gap-3">
+              <button
+                onClick={handleImportConfig}
+                disabled={!importJsonText.trim()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-bold text-sm transition"
+              >
+                <Save className="w-4 h-4" /> Charger cette configuration
+              </button>
+              <button
+                onClick={() => {
+                  setGameData(INITIAL_DATA);
+                  showToast("Contenu officiel par défaut restauré.", "success");
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Restaurer les {countCases(INITIAL_DATA)} cas d'origine
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -685,22 +1644,29 @@ const BradleyCurveSVG = ({ selectedStage, onSelectStage, correctStage, isSubmitt
 // COMPOSANT PRINCIPAL DE L'APPLICATION
 // ============================================================================
 export default function App() {
+  // Sauvegarde locale (données éditées + progression), relue une seule fois au chargement
+  const [saved] = useState(loadSaved);
+
   // State global des données (éditables dans le Mode Architecte)
-  const [gameData, setGameData] = useState(INITIAL_DATA);
+  const [gameData, setGameData] = useState(saved ? saved.gameData : INITIAL_DATA);
 
   // Navigation : 'hub' | 'mod1' | 'mod2' | 'mod3' | 'mod4' | 'mod5' | 'architect'
   const [activeView, setActiveView] = useState('hub');
 
   // Progression joueur
-  const [score, setScore] = useState(0);
+  const [score, setScore] = useState(saved && typeof saved.score === 'number' ? saved.score : 0);
   const [streak, setStreak] = useState(0);
-  const [completedCases, setCompletedCases] = useState({
-    mod1: [],
-    mod2: [],
-    mod3: [],
-    mod4: [],
-    mod5: []
-  });
+  const [completedCases, setCompletedCases] = useState(
+    saved && saved.completedCases ? { ...EMPTY_PROGRESS, ...saved.completedCases } : EMPTY_PROGRESS
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ gameData, score, completedCases }));
+    } catch (e) {
+      // Stockage indisponible (navigation privée, iframe) : le jeu fonctionne sans sauvegarde
+    }
+  }, [gameData, score, completedCases]);
 
   // États internes de jeu pour le module actif
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -708,6 +1674,8 @@ export default function App() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [lastPointsEarned, setLastPointsEarned] = useState(0);
   const [lastResultCorrect, setLastResultCorrect] = useState(false);
+  const [lastWasReplay, setLastWasReplay] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(() => Math.random());
 
   // Réponses spécifiques aux modules
   // Mod 1 : association des 4 éléments + type de risque
@@ -731,6 +1699,7 @@ export default function App() {
   // Mod 4 : verdict (at/trajet/prive) + sous-question juridique
   const [m4Answers, setM4Answers] = useState({
     verdict: '',
+    verdictLocked: false,
     bonusIndex: null
   });
 
@@ -740,8 +1709,9 @@ export default function App() {
   // Notification toast non bloquante (remplace tout alert/confirm)
   const [toast, setToast] = useState(null);
   const showToast = (message, type = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3500);
+    const id = Date.now();
+    setToast({ message, type, id });
+    setTimeout(() => setToast((t) => (t && t.id === id ? null : t)), 3500);
   };
 
   // Confirmation de réinitialisation inline
@@ -790,8 +1760,8 @@ export default function App() {
     {
       id: 'mod4',
       num: 'Atelier 4',
-      title: 'Commission d’Enquête : AT ou Accident de Trajet ?',
-      subtitle: 'Qualifier les dossiers litigieux & maîtriser les enjeux juridiques',
+      title: 'Analyse de dossiers : AT, Trajet ou Vie privée ?',
+      subtitle: 'Anticiper la qualification par la CPAM & maîtriser les enjeux juridiques',
       icon: Briefcase,
       accent: 'rose',
       badgeBg: 'bg-rose-100 text-rose-800 border-rose-300',
@@ -840,10 +1810,12 @@ export default function App() {
     setShowHint(false);
     setLastPointsEarned(0);
     setLastResultCorrect(false);
+    setLastWasReplay(false);
+    setShuffleSeed(Math.random());
     setM1Answers({ danger: '', situation: '', declencheur: '', dommage: '', riskType: '' });
     setM2Answers({ level: '', protectionType: '' });
     setM3Answer('');
-    setM4Answers({ verdict: '', bonusIndex: null });
+    setM4Answers({ verdict: '', verdictLocked: false, bonusIndex: null });
     setM5Answer('');
   };
 
@@ -871,8 +1843,12 @@ export default function App() {
   const registerOutcome = (modId, caseId, isFullSuccess, partialRatio = 0) => {
     const basePoints = 100;
     let earned = 0;
+    const alreadyDone = completedCases[modId].includes(caseId);
 
-    if (isFullSuccess) {
+    if (alreadyDone) {
+      // Cas rejoué : entraînement sans points, la série n'est pas affectée
+      earned = 0;
+    } else if (isFullSuccess) {
       const bonus = gameData.settings.streakBonus ? Math.min(streak * 20, 60) : 0;
       earned = basePoints + bonus;
       setStreak((s) => s + 1);
@@ -887,9 +1863,10 @@ export default function App() {
     setScore((prev) => prev + earned);
     setLastPointsEarned(earned);
     setLastResultCorrect(isFullSuccess);
+    setLastWasReplay(alreadyDone);
     setIsSubmitted(true);
 
-    if (!completedCases[modId].includes(caseId)) {
+    if (!alreadyDone) {
       setCompletedCases((prev) => ({
         ...prev,
         [modId]: [...prev[modId], caseId]
@@ -949,926 +1926,6 @@ export default function App() {
     const item = gameData.mod5[currentIndex];
     const ok = m5Answer === item.stage;
     registerOutcome('mod5', item.id, ok, 0);
-  };
-
-  // ==========================================================================
-  // COMPOSANT : MODE ARCHITECTE (ÉDITEUR COMPLET & RÉGLAGES FORMATEUR)
-  // ==========================================================================
-  const ArchitectWorkshop = () => {
-    const [archTab, setArchTab] = useState('settings'); // 'settings' | 'mod1' | 'mod2' | 'mod3' | 'mod4' | 'mod5' | 'export'
-    const [importJsonText, setImportJsonText] = useState('');
-    const [copiedJson, setCopiedJson] = useState(false);
-
-    // États des formulaires de création rapide pour chaque module
-    const [newM1, setNewM1] = useState({
-      context: '',
-      story: '',
-      danger: '',
-      situation: '',
-      declencheur: '',
-      dommage: '',
-      riskType: 'direct',
-      hint: '',
-      explanation: ''
-    });
-
-    const [newM2, setNewM2] = useState({
-      riskTitle: '',
-      action: '',
-      level: 'primaire',
-      protectionType: 'epc',
-      hint: '',
-      explanation: ''
-    });
-
-    const [newM3, setNewM3] = useState({
-      label: '',
-      category: 'proactif',
-      hint: '',
-      explanation: ''
-    });
-
-    const [newM4, setNewM4] = useState({
-      title: '',
-      scenario: '',
-      verdict: 'at',
-      bonusQuestion: '',
-      opt0: '',
-      opt1: '',
-      opt2: '',
-      bonusCorrectIndex: 0,
-      hint: '',
-      explanation: ''
-    });
-
-    const [newM5, setNewM5] = useState({
-      context: '',
-      verbatim: '',
-      stage: 'dependant',
-      hint: '',
-      explanation: ''
-    });
-
-    // Mise à jour des paramètres généraux
-    const updateSetting = (key, value) => {
-      setGameData((prev) => ({
-        ...prev,
-        settings: {
-          ...prev.settings,
-          [key]: value
-        }
-      }));
-    };
-
-    const toggleModuleActive = (modKey) => {
-      setGameData((prev) => ({
-        ...prev,
-        settings: {
-          ...prev.settings,
-          enabledModules: {
-            ...prev.settings.enabledModules,
-            [modKey]: !prev.settings.enabledModules[modKey]
-          }
-        }
-      }));
-    };
-
-    const deleteQuestion = (modKey, id) => {
-      if (gameData[modKey].length <= 1) {
-        showToast("Gardez au moins 1 cas dans ce module (ou désactivez le module dans les réglages).", "error");
-        return;
-      }
-      setGameData((prev) => ({
-        ...prev,
-        [modKey]: prev[modKey].filter((q) => q.id !== id)
-      }));
-      showToast("Cas supprimé du module.", "success");
-    };
-
-    // Ajout cas Module 1
-    const handleAddM1 = (e) => {
-      e.preventDefault();
-      if (!newM1.context || !newM1.story || !newM1.danger || !newM1.situation || !newM1.declencheur || !newM1.dommage) {
-        showToast("Veuillez remplir le scénario et les 4 éléments du mécanisme d'accident.", "error");
-        return;
-      }
-      const created = {
-        id: `m1-custom-${Date.now()}`,
-        context: newM1.context,
-        icon: 'hardhat',
-        story: newM1.story,
-        elements: {
-          danger: newM1.danger,
-          situation: newM1.situation,
-          declencheur: newM1.declencheur,
-          dommage: newM1.dommage
-        },
-        optionsPool: [newM1.danger, newM1.situation, newM1.declencheur, newM1.dommage],
-        riskType: newM1.riskType,
-        hint: newM1.hint || "Identifiez d'abord la source intrinsèque du dommage (Danger) puis l'exposition de l'opérateur.",
-        explanation: newM1.explanation || "Cas personnalisé ajouté par le formateur SSCT."
-      };
-      setGameData((prev) => ({ ...prev, mod1: [...prev.mod1, created] }));
-      setNewM1({ context: '', story: '', danger: '', situation: '', declencheur: '', dommage: '', riskType: 'direct', hint: '', explanation: '' });
-      showToast("Nouveau cas ajouté dans l'Atelier 1 !", "success");
-    };
-
-    // Ajout cas Module 2
-    const handleAddM2 = (e) => {
-      e.preventDefault();
-      if (!newM2.riskTitle || !newM2.action) {
-        showToast("Veuillez indiquer le risque identifié et la mesure de prévention.", "error");
-        return;
-      }
-      const created = {
-        id: `m2-custom-${Date.now()}`,
-        riskTitle: newM2.riskTitle,
-        action: newM2.action,
-        level: newM2.level,
-        protectionType: newM2.protectionType,
-        hint: newM2.hint || "Demandez-vous si l'action supprime la cause à la source, protège collectivement ou répare après coup.",
-        explanation: newM2.explanation || "Mesure de prévention personnalisée ajoutée par l'architecte du jeu."
-      };
-      setGameData((prev) => ({ ...prev, mod2: [...prev.mod2, created] }));
-      setNewM2({ riskTitle: '', action: '', level: 'primaire', protectionType: 'epc', hint: '', explanation: '' });
-      showToast("Nouvelle mesure ajoutée dans l'Atelier 2 !", "success");
-    };
-
-    // Ajout cas Module 3
-    const handleAddM3 = (e) => {
-      e.preventDefault();
-      if (!newM3.label) {
-        showToast("Veuillez saisir l'intitulé de l'indicateur.", "error");
-        return;
-      }
-      const created = {
-        id: `m3-custom-${Date.now()}`,
-        label: newM3.label,
-        category: newM3.category,
-        hint: newM3.hint || "Cet indicateur regarde-t-il le passé (réactif), le plan en cours (actif), l'amont (proactif) ou le vécu (QVT) ?",
-        explanation: newM3.explanation || "Indicateur personnalisé intégré pour la formation du CSE."
-      };
-      setGameData((prev) => ({ ...prev, mod3: [...prev.mod3, created] }));
-      setNewM3({ label: '', category: 'proactif', hint: '', explanation: '' });
-      showToast("Nouvel indicateur ajouté dans l'Atelier 3 !", "success");
-    };
-
-    // Ajout cas Module 4
-    const handleAddM4 = (e) => {
-      e.preventDefault();
-      if (!newM4.title || !newM4.scenario || !newM4.bonusQuestion || !newM4.opt0 || !newM4.opt1) {
-        showToast("Veuillez remplir le scénario, la question bonus et au moins 2 propositions.", "error");
-        return;
-      }
-      const options = [newM4.opt0, newM4.opt1, newM4.opt2].filter((o) => o.trim() !== '');
-      const created = {
-        id: `m4-custom-${Date.now()}`,
-        title: newM4.title,
-        scenario: newM4.scenario,
-        verdict: newM4.verdict,
-        bonusQuestion: newM4.bonusQuestion,
-        bonusOptions: options,
-        bonusCorrectIndex: Math.min(Number(newM4.bonusCorrectIndex), options.length - 1),
-        hint: newM4.hint || "Vérifiez le lieu exact de l'événement et si le salarié était sous l'autorité de l'employeur.",
-        explanation: newM4.explanation || "Dossier d'enquête personnalisé par le formateur."
-      };
-      setGameData((prev) => ({ ...prev, mod4: [...prev.mod4, created] }));
-      setNewM4({ title: '', scenario: '', verdict: 'at', bonusQuestion: '', opt0: '', opt1: '', opt2: '', bonusCorrectIndex: 0, hint: '', explanation: '' });
-      showToast("Nouveau dossier d'enquête ajouté dans l'Atelier 4 !", "success");
-    };
-
-    // Ajout cas Module 5
-    const handleAddM5 = (e) => {
-      e.preventDefault();
-      if (!newM5.verbatim) {
-        showToast("Veuillez saisir le verbatim ou l'observation terrain.", "error");
-        return;
-      }
-      const created = {
-        id: `m5-custom-${Date.now()}`,
-        context: newM5.context || "Observation terrain personnalisée",
-        verbatim: newM5.verbatim,
-        stage: newM5.stage,
-        hint: newM5.hint || "Analysez le moteur du comportement : instinct, peur du chef, autonomie individuelle ou entraide collective.",
-        explanation: newM5.explanation || "Verbatim de culture sécurité ajouté par l'architecte."
-      };
-      setGameData((prev) => ({ ...prev, mod5: [...prev.mod5, created] }));
-      setNewM5({ context: '', verbatim: '', stage: 'dependant', hint: '', explanation: '' });
-      showToast("Nouveau cas Bradley ajouté dans l'Atelier 5 !", "success");
-    };
-
-    // Export / Import JSON
-    const handleCopyConfig = () => {
-      try {
-        navigator.clipboard.writeText(JSON.stringify(gameData, null, 2));
-        setCopiedJson(true);
-        showToast("Configuration complète copiée dans le presse-papiers !", "success");
-        setTimeout(() => setCopiedJson(false), 2500);
-      } catch (err) {
-        showToast("Impossible de copier automatiquement, sélectionnez le texte JSON ci-dessous.", "error");
-      }
-    };
-
-    const handleDownloadJson = () => {
-      const blob = new Blob([JSON.stringify(gameData, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'mission-cse-ssct-config.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("Fichier JSON téléchargé avec succès !", "success");
-    };
-
-    const handleImportConfig = () => {
-      try {
-        const parsed = JSON.parse(importJsonText);
-        if (!parsed.settings || !parsed.mod1 || !parsed.mod2 || !parsed.mod3 || !parsed.mod4 || !parsed.mod5) {
-          showToast("Format JSON invalide : assurez-vous qu'il contient settings et mod1 à mod5.", "error");
-          return;
-        }
-        setGameData(parsed);
-        setImportJsonText('');
-        showToast("Pack pédagogique importé et appliqué avec succès !", "success");
-      } catch (err) {
-        showToast("Erreur de syntaxe JSON lors de l'importation.", "error");
-      }
-    };
-
-    return (
-      <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
-        {/* En-tête Mode Architecte */}
-        <div className="bg-slate-900 text-white rounded-2xl p-6 mb-6 shadow-lg border border-slate-700 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-wide mb-2">
-              <Wrench className="w-3.5 h-3.5" /> Atelier de l'Architecte Formateur
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Construisez votre parcours SSCT sur-mesure
-            </h1>
-            <p className="text-slate-300 text-sm mt-1">
-              Activez les ateliers souhaités, réglez la difficulté pédagogique, créez vos propres cas d'entreprise et exportez votre session.
-            </p>
-          </div>
-          <button
-            onClick={() => setActiveView('hub')}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-md transition shrink-0"
-          >
-            <Eye className="w-4 h-4" /> Tester le jeu au QG
-          </button>
-        </div>
-
-        {/* Barre d'onglets Architecte */}
-        <div className="flex flex-wrap gap-2 mb-6 bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
-          {[
-            { id: 'settings', label: '⚙️ Réglages & Modules' },
-            { id: 'mod1', label: `1. Danger/Dommage (${gameData.mod1.length})` },
-            { id: 'mod2', label: `2. Prévention/EPC-EPI (${gameData.mod2.length})` },
-            { id: 'mod3', label: `3. Indicateurs & QVT (${gameData.mod3.length})` },
-            { id: 'mod4', label: `4. AT vs Trajet (${gameData.mod4.length})` },
-            { id: 'mod5', label: `5. Courbe Bradley (${gameData.mod5.length})` },
-            { id: 'export', label: '💾 Sauvegarde JSON' }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setArchTab(tab.id)}
-              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
-                archTab === tab.id
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* ONGLET 1 : RÉGLAGES GÉNÉRAUX & ACTIVATION DES MODULES */}
-        {archTab === 'settings' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Settings className="w-5 h-5 text-amber-500" /> Paramètres de la session de formation
-              </h2>
-
-              <div>
-                <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
-                  Titre personnalisé de votre Académie / Entreprise
-                </label>
-                <input
-                  type="text"
-                  value={gameData.settings.academyName}
-                  onChange={(e) => updateSetting('academyName', e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
-                  Objectif de points pour le diplôme "Expert Référent SSCT"
-                </label>
-                <input
-                  type="number"
-                  step="100"
-                  min="300"
-                  max="5000"
-                  value={gameData.settings.targetDiplomaScore}
-                  onChange={(e) => updateSetting('targetDiplomaScore', Number(e.target.value) || 1000)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-                <p className="text-xs text-slate-500 mt-1">
-                  Astuce : comptez environ 100 pts par cas activé (ex: 500 pts pour une session flash d'1 seul atelier, 1500+ pts pour le parcours complet).
-                </p>
-              </div>
-
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <div>
-                    <div className="font-bold text-slate-800 text-sm">Mode Apprentissage (Indices disponibles)</div>
-                    <div className="text-xs text-slate-500">
-                      Désactivez pour passer en "Mode Examen CSE" sans bouton d'indice.
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => updateSetting('learningMode', !gameData.settings.learningMode)}
-                    className={`w-14 h-8 rounded-full transition p-1 flex items-center ${
-                      gameData.settings.learningMode ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
-                    }`}
-                  >
-                    <span className="w-6 h-6 rounded-full bg-white shadow" />
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <div>
-                    <div className="font-bold text-slate-800 text-sm">Bonus de série (Streak)</div>
-                    <div className="text-xs text-slate-500">
-                      Récompense la régularité des bonnes réponses consécutives (+20 à +60 pts).
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => updateSetting('streakBonus', !gameData.settings.streakBonus)}
-                    className={`w-14 h-8 rounded-full transition p-1 flex items-center ${
-                      gameData.settings.streakBonus ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
-                    }`}
-                  >
-                    <span className="w-6 h-6 rounded-full bg-white shadow" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Activation / Désactivation à la carte des 5 ateliers */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <Layers className="w-5 h-5 text-emerald-600" /> Modules activés dans la session
-                </h2>
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                  {totalEnabledQuestions} cas actifs au total
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">
-                Composez votre séquence pédagogique : activez 1 ou 2 modules pour un atelier flash de 15 minutes, ou les 5 pour une journée complète SSCT.
-              </p>
-
-              <div className="space-y-2.5">
-                {modulesMeta.map((m) => {
-                  const isOn = gameData.settings.enabledModules[m.id];
-                  return (
-                    <div
-                      key={m.id}
-                      className={`flex items-center justify-between p-3.5 rounded-xl border transition ${
-                        isOn ? 'bg-white border-slate-300' : 'bg-slate-50 border-slate-200 opacity-60'
-                      }`}
-                    >
-                      <div className="pr-3">
-                        <div className="text-xs font-bold uppercase text-slate-400">{m.num}</div>
-                        <div className="font-bold text-slate-900 text-sm">{m.title}</div>
-                        <div className="text-xs text-slate-500">{m.itemsCount} cas disponibles</div>
-                      </div>
-                      <button
-                        onClick={() => toggleModuleActive(m.id)}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${
-                          isOn
-                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                            : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                        }`}
-                      >
-                        {isOn ? '✓ Activé' : 'Désactivé'}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ÉDITEUR MODULE 1 */}
-        {archTab === 'mod1' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <form onSubmit={handleAddM1} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3.5">
-              <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-amber-500" /> Créer un nouveau scénario terrain (Module 1)
-              </h3>
-              <input
-                type="text"
-                placeholder="Lieu / Contexte (ex: Quai de déchargement n°3)"
-                value={newM1.context}
-                onChange={(e) => setNewM1({ ...newM1, context: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <textarea
-                rows={3}
-                placeholder="Récit de la scène observée sur le terrain..."
-                value={newM1.story}
-                onChange={(e) => setNewM1({ ...newM1, story: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  type="text"
-                  placeholder="1. Le Danger (source intrinsèque)"
-                  value={newM1.danger}
-                  onChange={(e) => setNewM1({ ...newM1, danger: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-amber-300 bg-amber-50/40 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="2. La Situation dangereuse (exposition)"
-                  value={newM1.situation}
-                  onChange={(e) => setNewM1({ ...newM1, situation: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-sky-300 bg-sky-50/40 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="3. L'Événement déclencheur"
-                  value={newM1.declencheur}
-                  onChange={(e) => setNewM1({ ...newM1, declencheur: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-orange-300 bg-orange-50/40 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="4. Le Dommage (lésion / pathologie)"
-                  value={newM1.dommage}
-                  onChange={(e) => setNewM1({ ...newM1, dommage: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-rose-300 bg-rose-50/40 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Typologie du risque :</label>
-                <select
-                  value={newM1.riskType}
-                  onChange={(e) => setNewM1({ ...newM1, riskType: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-medium"
-                >
-                  <option value="direct">Risque Direct (effet immédiat)</option>
-                  <option value="differe">Risque Différé (effet à long terme / chronique / MP)</option>
-                  <option value="cache">Risque Caché (latent / énergie résiduelle / RPS invisible)</option>
-                </select>
-              </div>
-              <textarea
-                rows={2}
-                placeholder="Explication pédagogique & rappel CSE affichés après validation..."
-                value={newM1.explanation}
-                onChange={(e) => setNewM1({ ...newM1, explanation: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
-              >
-                + Ajouter ce cas à l'Atelier 1
-              </button>
-            </form>
-
-            <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[600px] overflow-y-auto">
-              <h3 className="text-base font-extrabold text-slate-900">Cas existants ({gameData.mod1.length})</h3>
-              {gameData.mod1.map((item, idx) => (
-                <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-bold text-amber-700 uppercase">
-                      Cas #{idx + 1} • Risque {item.riskType}
-                    </div>
-                    <div className="font-bold text-slate-900 text-sm">{item.context}</div>
-                    <p className="text-xs text-slate-600 mt-1 line-clamp-2">{item.story}</p>
-                  </div>
-                  <button
-                    onClick={() => deleteQuestion('mod1', item.id)}
-                    className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
-                    title="Supprimer ce cas"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ÉDITEUR MODULE 2 */}
-        {archTab === 'mod2' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <form onSubmit={handleAddM2} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3.5">
-              <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-emerald-600" /> Ajouter une action de prévention (Module 2)
-              </h3>
-              <input
-                type="text"
-                placeholder="Risque ciblé (ex: Bruit 90 dB sur presse d'emboutissage)"
-                value={newM2.riskTitle}
-                onChange={(e) => setNewM2({ ...newM2, riskTitle: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <textarea
-                rows={3}
-                placeholder="Mesure proposée à classer par les élus..."
-                value={newM2.action}
-                onChange={(e) => setNewM2({ ...newM2, action: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Niveau de prévention :</label>
-                  <select
-                    value={newM2.level}
-                    onChange={(e) => setNewM2({ ...newM2, level: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                  >
-                    <option value="primaire">Prévention Primaire (Causes / Source)</option>
-                    <option value="secondaire">Prévention Secondaire (Limiter / Dépister)</option>
-                    <option value="tertiaire">Prévention Tertiaire (Réparer / Maintien)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Famille de mesure :</label>
-                  <select
-                    value={newM2.protectionType}
-                    onChange={(e) => setNewM2({ ...newM2, protectionType: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                  >
-                    <option value="epc">EPC (Protection Collective)</option>
-                    <option value="epi">EPI (Protection Individuelle)</option>
-                    <option value="org">Mesure Organisationnelle / Humaine / Substitution</option>
-                  </select>
-                </div>
-              </div>
-              <textarea
-                rows={2}
-                placeholder="Explication réglementaire (ex: Art. L.4121-2)..."
-                value={newM2.explanation}
-                onChange={(e) => setNewM2({ ...newM2, explanation: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
-              >
-                + Ajouter cette mesure à l'Atelier 2
-              </button>
-            </form>
-
-            <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[600px] overflow-y-auto">
-              <h3 className="text-base font-extrabold text-slate-900">Mesures existantes ({gameData.mod2.length})</h3>
-              {gameData.mod2.map((item, idx) => (
-                <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-bold text-emerald-700 uppercase">
-                      #{idx + 1} • {item.level} • {item.protectionType.toUpperCase()}
-                    </div>
-                    <div className="font-bold text-slate-900 text-sm">{item.riskTitle}</div>
-                    <p className="text-xs text-slate-600 mt-1">{item.action}</p>
-                  </div>
-                  <button
-                    onClick={() => deleteQuestion('mod2', item.id)}
-                    className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ÉDITEUR MODULE 3 */}
-        {archTab === 'mod3' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <form onSubmit={handleAddM3} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3.5">
-              <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-sky-600" /> Ajouter une carte Indicateur (Module 3)
-              </h3>
-              <textarea
-                rows={3}
-                placeholder="Intitulé de l'indicateur présenté au CSE (ex: Nombre de remontées d'alertes RPS traitées en moins de 15 jours)..."
-                value={newM3.label}
-                onChange={(e) => setNewM3({ ...newM3, label: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Catégorie de l'indicateur :</label>
-                <select
-                  value={newM3.category}
-                  onChange={(e) => setNewM3({ ...newM3, category: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                >
-                  <option value="reactif">Indicateur Réactif (Constat a posteriori : TF, TG, AT)</option>
-                  <option value="actif">Indicateur Actif (Suivi opérationnel des actions & formations)</option>
-                  <option value="proactif">Indicateur Proactif (Anticipation, presqu'accidents, signaux faibles)</option>
-                  <option value="qvt">Indicateur QVT / QVCT (Climat social, charge perçue, turnover)</option>
-                </select>
-              </div>
-              <textarea
-                rows={2}
-                placeholder="Explication méthodologique pour les élus..."
-                value={newM3.explanation}
-                onChange={(e) => setNewM3({ ...newM3, explanation: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
-              >
-                + Ajouter cet indicateur à l'Atelier 3
-              </button>
-            </form>
-
-            <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[600px] overflow-y-auto">
-              <h3 className="text-base font-extrabold text-slate-900">Indicateurs existants ({gameData.mod3.length})</h3>
-              {gameData.mod3.map((item, idx) => (
-                <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-bold text-sky-700 uppercase">
-                      #{idx + 1} • {item.category.toUpperCase()}
-                    </div>
-                    <div className="font-medium text-slate-900 text-sm mt-0.5">{item.label}</div>
-                  </div>
-                  <button
-                    onClick={() => deleteQuestion('mod3', item.id)}
-                    className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ÉDITEUR MODULE 4 */}
-        {archTab === 'mod4' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <form onSubmit={handleAddM4} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
-              <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-rose-600" /> Créer un dossier AT / Trajet (Module 4)
-              </h3>
-              <input
-                type="text"
-                placeholder="Titre du dossier (ex: Dossier #107 : Chute en télétravail)"
-                value={newM4.title}
-                onChange={(e) => setNewM4({ ...newM4, title: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <textarea
-                rows={3}
-                placeholder="Faits détaillés soumis à la commission CSE..."
-                value={newM4.scenario}
-                onChange={(e) => setNewM4({ ...newM4, scenario: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Qualification juridique exacte :</label>
-                <select
-                  value={newM4.verdict}
-                  onChange={(e) => setNewM4({ ...newM4, verdict: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                >
-                  <option value="at">Accident du Travail (AT - Art. L.411-1 CSS)</option>
-                  <option value="trajet">Accident de Trajet (Art. L.411-2 CSS)</option>
-                  <option value="prive">Hors AT / Hors Trajet (Vie privée)</option>
-                </select>
-              </div>
-              <input
-                type="text"
-                placeholder="Sous-question juridique bonus..."
-                value={newM4.bonusQuestion}
-                onChange={(e) => setNewM4({ ...newM4, bonusQuestion: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <input
-                type="text"
-                placeholder="Option A"
-                value={newM4.opt0}
-                onChange={(e) => setNewM4({ ...newM4, opt0: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <input
-                type="text"
-                placeholder="Option B"
-                value={newM4.opt1}
-                onChange={(e) => setNewM4({ ...newM4, opt1: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <input
-                type="text"
-                placeholder="Option C (facultative)"
-                value={newM4.opt2}
-                onChange={(e) => setNewM4({ ...newM4, opt2: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Bonne réponse à la sous-question :</label>
-                <select
-                  value={newM4.bonusCorrectIndex}
-                  onChange={(e) => setNewM4({ ...newM4, bonusCorrectIndex: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                >
-                  <option value={0}>Option A</option>
-                  <option value={1}>Option B</option>
-                  <option value={2}>Option C</option>
-                </select>
-              </div>
-              <textarea
-                rows={2}
-                placeholder="Explication juridique complète..."
-                value={newM4.explanation}
-                onChange={(e) => setNewM4({ ...newM4, explanation: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
-              >
-                + Ajouter ce dossier à l'Atelier 4
-              </button>
-            </form>
-
-            <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[650px] overflow-y-auto">
-              <h3 className="text-base font-extrabold text-slate-900">Dossiers existants ({gameData.mod4.length})</h3>
-              {gameData.mod4.map((item) => (
-                <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-bold text-rose-700 uppercase">
-                      Verdict : {item.verdict.toUpperCase()}
-                    </div>
-                    <div className="font-bold text-slate-900 text-sm">{item.title}</div>
-                    <p className="text-xs text-slate-600 mt-1 line-clamp-2">{item.scenario}</p>
-                  </div>
-                  <button
-                    onClick={() => deleteQuestion('mod4', item.id)}
-                    className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ÉDITEUR MODULE 5 */}
-        {archTab === 'mod5' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <form onSubmit={handleAddM5} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3.5">
-              <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-indigo-600" /> Ajouter un verbatim Courbe de Bradley (Module 5)
-              </h3>
-              <input
-                type="text"
-                placeholder="Contexte d'audit (ex: Équipe maintenance de nuit)"
-                value={newM5.context}
-                onChange={(e) => setNewM5({ ...newM5, context: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <textarea
-                rows={3}
-                placeholder="Citation ou comportement observé sur le terrain..."
-                value={newM5.verbatim}
-                onChange={(e) => setNewM5({ ...newM5, verbatim: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Stade sur la Courbe de Bradley :</label>
-                <select
-                  value={newM5.stage}
-                  onChange={(e) => setNewM5({ ...newM5, stage: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                >
-                  <option value="reactif">1. Réactif (Instinct naturel / Fatalisme)</option>
-                  <option value="dependant">2. Dépendant (Supervision / Règles / Contrôle)</option>
-                  <option value="independant">3. Indépendant (Engagement personnel / Autonomie)</option>
-                  <option value="interdependant">4. Interdépendant (Équipe / Entraide / Vigilance partagée)</option>
-                </select>
-              </div>
-              <textarea
-                rows={2}
-                placeholder="Conseil pour faire progresser la culture sécurité..."
-                value={newM5.explanation}
-                onChange={(e) => setNewM5({ ...newM5, explanation: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition"
-              >
-                + Ajouter ce cas à l'Atelier 5
-              </button>
-            </form>
-
-            <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 max-h-[600px] overflow-y-auto">
-              <h3 className="text-base font-extrabold text-slate-900">Verbatims existants ({gameData.mod5.length})</h3>
-              {gameData.mod5.map((item, idx) => (
-                <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-bold text-indigo-700 uppercase">
-                      #{idx + 1} • Stade {item.stage.toUpperCase()}
-                    </div>
-                    <div className="text-xs text-slate-500 font-semibold">{item.context}</div>
-                    <p className="text-xs text-slate-700 italic mt-1">{item.verbatim}</p>
-                  </div>
-                  <button
-                    onClick={() => deleteQuestion('mod5', item.id)}
-                    className="p-2 text-slate-400 hover:text-rose-600 transition self-start"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ONGLET EXPORT / IMPORT JSON */}
-        {archTab === 'export' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Download className="w-5 h-5 text-emerald-600" /> Exporter votre pack de formation
-              </h3>
-              <p className="text-xs text-slate-600">
-                Sauvegardez vos réglages et toutes vos questions personnalisées dans un fichier JSON pour les réutiliser lors de vos prochaines sessions CSE.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  onClick={handleDownloadJson}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition"
-                >
-                  <Download className="w-4 h-4" /> Télécharger le fichier .JSON
-                </button>
-                <button
-                  onClick={handleCopyConfig}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm transition"
-                >
-                  {copiedJson ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                  {copiedJson ? 'Copié !' : 'Copier le JSON'}
-                </button>
-              </div>
-              <textarea
-                readOnly
-                rows={8}
-                value={JSON.stringify(gameData, null, 2)}
-                className="w-full p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs border border-slate-700"
-              />
-            </div>
-
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Upload className="w-5 h-5 text-amber-500" /> Importer un pack personnalisé
-              </h3>
-              <p className="text-xs text-slate-600">
-                Collez ci-dessous une configuration JSON précédemment exportée pour restaurer instantanément vos cas d'entreprise.
-              </p>
-              <textarea
-                rows={8}
-                placeholder='Collez votre JSON ici : { "settings": { ... }, "mod1": [ ... ] }'
-                value={importJsonText}
-                onChange={(e) => setImportJsonText(e.target.value)}
-                className="w-full p-3 rounded-xl bg-slate-50 text-slate-800 font-mono text-xs border border-slate-300"
-              />
-              <div className="flex flex-wrap justify-between gap-3">
-                <button
-                  onClick={handleImportConfig}
-                  disabled={!importJsonText.trim()}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-bold text-sm transition"
-                >
-                  <Save className="w-4 h-4" /> Charger cette configuration
-                </button>
-                <button
-                  onClick={() => {
-                    setGameData(INITIAL_DATA);
-                    showToast("Contenu officiel par défaut restauré.", "success");
-                  }}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs transition"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" /> Restaurer les 32 cas d'origine
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    );
   };
 
   // ==========================================================================
@@ -1937,13 +1994,16 @@ export default function App() {
             {lastResultCorrect ? (
               <>
                 <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
-                <span>Analyse SSCT exacte ! (+{lastPointsEarned} pts)</span>
+                <span>
+                  Analyse SSCT exacte ! {lastWasReplay ? '(cas déjà résolu : entraînement sans points)' : `(+${lastPointsEarned} pts)`}
+                </span>
               </>
             ) : (
               <>
                 <AlertTriangle className="w-6 h-6 text-amber-600 shrink-0" />
                 <span>
-                  Point de vigilance à consolider {lastPointsEarned > 0 ? `(+${lastPointsEarned} pts partiels)` : ''}
+                  Point de vigilance à consolider{' '}
+                  {lastWasReplay ? '(cas déjà résolu : entraînement sans points)' : lastPointsEarned > 0 ? `(+${lastPointsEarned} pts partiels)` : ''}
                 </span>
               </>
             )}
@@ -1973,6 +2033,7 @@ export default function App() {
   // 1. MODULE 1 : DU DANGER AU DOMMAGE & TYPOLOGIE DU RISQUE
   const renderMod1 = () => {
     const item = gameData.mod1[currentIndex];
+    const shuffledOptions = seededShuffle(item.optionsPool, shuffleSeed);
     const allFilled =
       m1Answers.danger &&
       m1Answers.situation &&
@@ -2053,7 +2114,7 @@ export default function App() {
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   >
                     <option value="">-- Sélectionner l'élément correspondant --</option>
-                    {item.optionsPool.map((opt, i) => (
+                    {shuffledOptions.map((opt, i) => (
                       <option key={i} value={opt}>
                         {opt}
                       </option>
@@ -2075,6 +2136,9 @@ export default function App() {
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 mb-3">
             Étape B — Qualifiez la typologie principale de ce risque :
           </h2>
+          <p className="text-xs text-slate-500 -mt-2 mb-3">
+            Ces catégories peuvent se cumuler (un risque peut être à la fois caché et différé) : retenez la caractéristique dominante.
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[
               {
@@ -2424,14 +2488,14 @@ export default function App() {
   // 4. MODULE 4 : COMMISSION D'ENQUÊTE AT vs TRAJET vs VIE PRIVÉE
   const renderMod4 = () => {
     const item = gameData.mod4[currentIndex];
-    const ready = m4Answers.verdict && m4Answers.bonusIndex !== null;
+    const ready = m4Answers.verdictLocked && m4Answers.bonusIndex !== null;
 
     return (
       <div className="max-w-4xl mx-auto px-4 py-6">
         {renderModuleHeader(
           'mod4',
-          'Atelier 4 : Commission d’Enquête — AT ou Accident de Trajet ?',
-          'Analysez les circonstances exactes et maîtrisez les conséquences juridiques pour le salarié et l’employeur.',
+          'Atelier 4 : Analyse de dossiers — AT, Trajet ou Vie privée ?',
+          'Anticipez la qualification que retiendrait la CPAM et maîtrisez les conséquences pour le salarié et l’employeur.',
           gameData.mod4.length
         )}
 
@@ -2445,7 +2509,7 @@ export default function App() {
         <div className="bg-white rounded-2xl border-2 border-slate-800 p-5 sm:p-6 mb-6 shadow-md">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
             <span className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded bg-rose-100 text-rose-800">
-              Dossier soumis au CSE
+              Dossier d'analyse
             </span>
             <span className="text-xs font-semibold text-slate-400">Code Sécurité Sociale L.411-1 & L.411-2</span>
           </div>
@@ -2453,12 +2517,15 @@ export default function App() {
           <p className="text-sm sm:text-base text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200">
             {item.scenario}
           </p>
+          <p className="mt-3 text-xs text-slate-600 bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <strong>Rappel des rôles :</strong> la qualification (AT, trajet ou non professionnel) relève de la CPAM ; l’employeur déclare l’accident et peut émettre des réserves motivées. Le CSE, lui, enquête sur les causes pour prévenir (L.2312-13) : il ne qualifie pas l’accident.
+          </p>
         </div>
 
         {/* Étape 1 : Qualification */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 mb-5 shadow-sm">
           <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 mb-3">
-            1. Quelle est votre qualification de cet événement ?
+            1. Quelle qualification la CPAM retiendrait-elle probablement ?
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[
@@ -2486,7 +2553,7 @@ export default function App() {
                 <button
                   key={v.id}
                   type="button"
-                  disabled={isSubmitted}
+                  disabled={isSubmitted || m4Answers.verdictLocked}
                   onClick={() => setM4Answers({ ...m4Answers, verdict: v.id })}
                   className={`p-4 rounded-xl border-2 text-left transition ${
                     isCorrect
@@ -2509,9 +2576,21 @@ export default function App() {
               );
             })}
           </div>
+          {!m4Answers.verdictLocked && (
+            <div className="mt-4 flex justify-end">
+              <button
+                onClick={() => setM4Answers({ ...m4Answers, verdictLocked: true })}
+                disabled={!m4Answers.verdict}
+                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white font-extrabold text-sm shadow transition"
+              >
+                Confirmer ma qualification
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Étape 2 : Sous-question juridique sur les différences AT / Trajet */}
+        {/* Étape 2 : Sous-question juridique, affichée après le verdict pour ne pas le dévoiler */}
+        {m4Answers.verdictLocked && (
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 mb-2">
             2. Question Bonus Juridique CSE :
@@ -2554,11 +2633,12 @@ export default function App() {
                 disabled={!ready}
                 className="px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-extrabold text-sm shadow transition"
               >
-                Rendre les conclusions de l’enquête
+                Valider mon analyse
               </button>
             </div>
           )}
         </div>
+        )}
 
         {renderFeedbackBanner('mod4', item.explanation)}
       </div>
@@ -2956,7 +3036,16 @@ export default function App() {
             case 'mod5':
               return renderMod5();
             case 'architect':
-              return <ArchitectWorkshop />;
+              return (
+                <ArchitectWorkshop
+                  gameData={gameData}
+                  setGameData={setGameData}
+                  showToast={showToast}
+                  modulesMeta={modulesMeta}
+                  totalEnabledQuestions={totalEnabledQuestions}
+                  setActiveView={setActiveView}
+                />
+              );
             case 'hub':
             default:
               return renderHub();
