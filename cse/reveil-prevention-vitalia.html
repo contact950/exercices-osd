@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RÉVEIL PRÉVENTION — Mission Vitalia Santé</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --base-font-size: 16px;
+    }
+    html {
+      font-size: var(--base-font-size);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      scroll-behavior: smooth;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Mode Vidéoprojecteur XL */
+    body.projector-xl {
+      --base-font-size: 19px;
+    }
+    body.projector-xl .surface-card {
+      border-width: 2px;
+      border-color: #cbd5e1;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+
+    /* États de sélection tactile (Toucher-Sélectionner -> Toucher-Placer) */
+    .touch-item {
+      transition: all 0.16s ease;
+    }
+    .touch-item.is-selected {
+      outline: 3px solid #0d9488;
+      background-color: #f0fdfa !important;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -4px rgba(13, 148, 136, 0.25);
+    }
+    .drop-target {
+      transition: all 0.16s ease;
+    }
+    .drop-target.drag-hover {
+      border-color: #0d9488 !important;
+      background-color: #ccfbf1 !important;
+    }
+    .drop-target.ready-to-receive {
+      border-color: #0d9488;
+      background-color: #f0fdfa;
+    }
+
+    /* Impression propre du bilan */
+    @media print {
+      header, .no-print, #trainerModal, #toastHost {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        --base-font-size: 12pt !important;
+      }
+      .surface-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-teal-600 selection:text-white">
+
+  <!-- HÔTE DE NOTIFICATIONS DOUCES (zéro alert/confirm) -->
+  <div id="toastHost" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- BARRE SUPÉRIEURE FIXE -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Identité visuelle Vitalia Santé -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-inner shrink-0">
+          <!-- Icône croix santé + bouclier prévention -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v6c0 5-3.5 8.5-7 9.8C8.5 20.5 5 17 5 12V6l7-3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v6m-3-3h6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-sm sm:text-lg leading-tight">RÉVEIL PRÉVENTION</span>
+            <span class="hidden sm:inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-400/30">
+              Mission Vitalia Santé
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400 hidden md:block">
+            Le grand récap' interactif : Enjeux, Responsabilités, Acteurs &amp; Posture CSE
+          </p>
+        </div>
+      </div>
+
+      <!-- Commandes & Indicateurs -->
+      <div class="flex items-center gap-2">
+        <!-- Chronomètre discret (visible en jeu) -->
+        <div id="hudTimerChip" class="hidden items-center gap-1.5 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-mono text-slate-200">
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="hudTimerValue">00:00</span>
+        </div>
+
+        <!-- Bouton Texte XL (Projecteur) -->
+        <button id="btnProjector" type="button" onclick="toggleProjectorXL()"
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5"
+          title="Agrandir les polices pour la projection en salle">
+          <span>🔍</span>
+          <span class="hidden lg:inline">Texte XL (Projecteur)</span>
+          <span class="lg:hidden">XL</span>
+        </button>
+
+        <!-- Bouton Formateur & Sheets -->
+        <button type="button" onclick="openTrainerModal()"
+          class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+          <span>⚙️</span>
+          <span class="hidden sm:inline">Formateur &amp; Sheets</span>
+          <span class="sm:hidden">Sheets</span>
+          <span id="headerSheetDot" class="w-2.5 h-2.5 rounded-full bg-amber-300 border border-slate-900" title="Statut liaison Google Sheets"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barre de progression Défi X / 9 -->
+    <div id="hudProgressWrap" class="hidden bg-slate-950/80 border-t border-slate-800">
+      <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span id="hudStepTitle" class="font-semibold text-teal-300 truncate pr-2">Défi 1 / 9</span>
+          <span id="hudStepBadge" class="font-mono text-slate-300 shrink-0">1 / 9</span>
+        </div>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="hudProgressBar" class="h-full bg-gradient-to-r from-teal-400 via-emerald-400 to-orange-400 rounded-full transition-all duration-300" style="width: 11%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENU PRINCIPAL -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-6 sm:py-8">
+
+    <!-- ========================================================= -->
+    <!-- ÉCRAN 1 : ACCUEIL & BRIEFING VITALIA SANTÉ SERVICES       -->
+    <!-- ========================================================= -->
+    <section id="screenWelcome" class="animate-enter">
+      <div class="bg-white surface-card rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Bandeau narratif chaleureux -->
+        <div class="bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white p-6 sm:p-8 relative overflow-hidden">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-teal-500/20 text-teal-200 border border-teal-400/30">
+              ☀️ Rituel Ludique du Matin (~18 min)
+            </span>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/20 text-orange-200 border border-orange-400/30">
+              8 Défis interactifs + 1 Atelier libre sans jugement
+            </span>
+          </div>
+
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-3">
+            Bienvenue chez <span class="text-teal-300">Vitalia Santé Services</span> !
+          </h1>
+          <p class="text-slate-200 text-sm sm:text-base leading-relaxed max-w-3xl">
+            Notre société livre et installe du matériel médicalisé à domicile et en établissements de soins (lits médicalisés, oxygénothérapie, coordination de parcours patients).
+            <strong>Ce matin, l'équipe prévention et le CSE passent en revue les dossiers chauds de l'entreprise avant la réunion trimestrielle avec la Direction.</strong>
+          </p>
+
+          <!-- Les 4 axes évalués avec bienveillance -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-6">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+              <div class="text-xs font-bold text-teal-300">🧠 SAVOIR</div>
+              <div class="text-xs text-slate-300 mt-0.5">5 enjeux, stats AT/MP, Civil, Faute inexcusable &amp; Pénal</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+              <div class="text-xs font-bold text-amber-300">🛠️ SAVOIR-FAIRE</div>
+              <div class="text-xs text-slate-300 mt-0.5">L.4121-1, délégation C-A-M &amp; droit de retrait en santé</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+              <div class="text-xs font-bold text-orange-300">🤝 SAVOIR-ÊTRE</div>
+              <div class="text-xs text-slate-300 mt-0.5">Statut CSE, abus de droit &amp; posture constructive en réunion</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+              <div class="text-xs font-bold text-emerald-300">🚀 SAVOIR-FAIRE FAIRE</div>
+              <div class="text-xs text-slate-300 mt-0.5">Familles d'acteurs (SPST, CARSAT...) &amp; mobilisation</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formulaire de démarrage -->
+        <div class="p-6 sm:p-8 space-y-6">
+          <!-- Statut Google Sheet discret -->
+          <div id="welcomeSheetBox" class="p-3.5 rounded-xl border text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <!-- Injecté par JS -->
+          </div>
+
+          <form id="welcomeForm" onsubmit="startGame(event)" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="participantName" class="block text-sm font-bold text-slate-800 mb-1.5">
+                  Prénom &amp; Nom (ou Binôme / Groupe Salle) <span class="text-orange-600">*</span>
+                </label>
+                <input id="participantName" type="text" required placeholder="Ex. : Sophie Martin ou Binôme Agence Lyon"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition text-slate-900 font-medium" />
+              </div>
+
+              <div>
+                <label for="participantRole" class="block text-sm font-bold text-slate-800 mb-1.5">
+                  Votre rôle / fonction <span class="text-orange-600">*</span>
+                </label>
+                <select id="participantRole" required
+                  class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition text-slate-900 font-medium">
+                  <option value="Élu·e CSE">Élu·e CSE</option>
+                  <option value="Encadrement / Manager">Encadrement / Manager</option>
+                  <option value="Préventeur / RH">Préventeur / RH</option>
+                  <option value="Salarié·e / SST">Salarié·e / SST</option>
+                  <option value="Groupe Salle">Groupe Salle (Vidéoprojecteur)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Aperçu visuel rassurant du parcours -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
+                🗺️ Votre mission du matin en un coup d'œil
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-start gap-2.5">
+                  <span class="text-lg">🧩</span>
+                  <div>
+                    <strong class="text-slate-900 block">Défis 1 à 4 — Enjeux &amp; Droit</strong>
+                    <span class="text-slate-600">5 enjeux, chiffres AT/MP, délégation C-A-M, Civil / Faute inexcusable / Pénal.</span>
+                  </div>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-start gap-2.5">
+                  <span class="text-lg">🃏</span>
+                  <div>
+                    <strong class="text-slate-900 block">Défis 5 à 8 — Acteurs &amp; Posture CSE</strong>
+                    <span class="text-slate-600">Jeu des 4 familles (SPST, CARSAT...), Vrai/Faux CSE, réunion face à la direction.</span>
+                  </div>
+                </div>
+                <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200 flex items-start gap-2.5">
+                  <span class="text-lg">🌱</span>
+                  <div>
+                    <strong class="text-emerald-900 block">Défi 9 — Expression libre (~10 %)</strong>
+                    <span class="text-emerald-800">Texte à trous libre &amp; question ouverte <strong>non notés et sans jugement</strong> pour préparer nos échanges !</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
+              <p class="text-xs text-slate-500">
+                📱 <strong>Astuce tactile :</strong> Sur téléphone comme sur PC, touchez une étiquette puis touchez sa case cible (ou glissez-déposez).
+              </p>
+              <button type="submit"
+                class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 active:scale-[0.99] text-white font-extrabold text-base shadow-md shadow-teal-600/20 transition flex items-center justify-center gap-2">
+                <span>Démarrer la Mission Vitalia</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ÉCRAN 2 : CONTENEUR DES 9 DÉFIS INTERACTIFS               -->
+    <!-- ========================================================= -->
+    <section id="screenChallenge" class="hidden animate-enter">
+      <div id="challengeCard" class="bg-white surface-card rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+        <!-- Injecté dynamiquement -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ÉCRAN 3 : BILAN FINAL, PITCH CSE & ENVOI GOOGLE SHEETS    -->
+    <!-- ========================================================= -->
+    <section id="screenResults" class="hidden animate-enter space-y-6">
+      <div class="bg-white surface-card rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- En-tête bilan -->
+        <div class="bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white p-6 sm:p-8">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-xs font-bold uppercase tracking-wider mb-2">
+                Mission Vitalia Santé accomplie !
+              </div>
+              <h1 id="resName" class="text-2xl sm:text-3xl font-extrabold">Bravo !</h1>
+              <p id="resMeta" class="text-slate-300 text-sm mt-1"></p>
+              <div id="resLevelBadge" class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/15 text-amber-200 font-bold text-sm"></div>
+            </div>
+
+            <!-- Score global sur Défis 1 à 8 -->
+            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-5 border border-white/15 text-center shrink-0 self-start md:self-center min-w-[180px]">
+              <div class="text-[11px] uppercase tracking-wider text-teal-200 font-bold">Score Défis 1 à 8</div>
+              <div class="text-4xl sm:text-5xl font-extrabold text-white mt-1">
+                <span id="resScorePct">0</span><span class="text-2xl text-teal-300">%</span>
+              </div>
+              <div class="text-[11px] text-emerald-300 font-semibold mt-1">🌱 Atelier 9 libre validé hors barème</div>
+              <div id="resTime" class="text-xs text-slate-300 font-mono mt-1">Temps : 00:00</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-8 space-y-6">
+          <!-- Bloc Envoi Google Sheets -->
+          <div id="finalSheetStatusBox" class="p-4 rounded-2xl border no-print">
+            <!-- Injecté dynamiquement selon si URL configurée ou non -->
+          </div>
+
+          <!-- Barres des 4 axes de compétences -->
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 mb-3.5">Vos acquis par axe de compétence</h2>
+            <div id="axesBarsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Encadré "Mon pitch CSE préparé" (issu du Défi 9 libre non noté) -->
+          <div class="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50/60 border border-teal-200 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-base font-extrabold text-teal-950 flex items-center gap-2">
+                <span>🌱</span>
+                <span>Mon pitch CSE préparé pour la réunion (Expression libre — Non notée)</span>
+              </h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-teal-600/10 text-teal-800 text-xs font-bold border border-teal-600/20">
+                Prêt pour nos échanges à l'oral
+              </span>
+            </div>
+            <p id="resPitchSentence" class="text-sm sm:text-base text-slate-800 leading-relaxed bg-white p-4 rounded-xl border border-teal-200/80 shadow-sm"></p>
+
+            <div class="mt-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-teal-900 mb-1.5">
+                💬 Piste pour embarquer les collègues / Question à clarifier ce matin :
+              </div>
+              <p id="resOpenQuestionText" class="text-sm text-slate-800 bg-white p-3.5 rounded-xl border border-teal-200/80 whitespace-pre-line"></p>
+            </div>
+          </div>
+
+          <!-- Boutons de sauvegarde & nouvelle partie -->
+          <div class="flex flex-wrap items-center gap-3 pt-2 no-print">
+            <button type="button" onclick="copySummaryToClipboard()"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2">
+              <span>📋</span><span>Copier mon bilan</span>
+            </button>
+            <button type="button" onclick="downloadParticipantCSV()"
+              class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2">
+              <span>📥</span><span>Télécharger CSV</span>
+            </button>
+            <button type="button" onclick="window.print()"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm transition flex items-center gap-2">
+              <span>🖨️</span><span>Imprimer / PDF</span>
+            </button>
+            <button type="button" onclick="resetForNewParticipant()"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm transition ml-auto">
+              🔄 Nouveau participant
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Récapitulatif dépliable des 8 défis notés -->
+      <div class="bg-white surface-card rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <h2 class="text-lg font-extrabold text-slate-900 mb-4">📚 Mémo des 8 défis &amp; repères clés à retenir</h2>
+        <div id="recapList" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODALE ⚙️ ESPACE FORMATEUR & GOOGLE SHEETS (3 ONGLETS)    -->
+  <!-- ========================================================= -->
+  <div id="trainerModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-6 animate-enter">
+      <!-- En-tête modale -->
+      <div class="bg-slate-900 text-white px-5 sm:px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">⚙️</span>
+          <div>
+            <h2 class="font-extrabold text-sm sm:text-lg">Espace Formateur &amp; Google Sheets</h2>
+            <p class="text-xs text-slate-400">Collecte des résultats, QR Code salle &amp; antisèche de débriefing</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeTrainerModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <!-- Barre des 3 onglets -->
+      <div class="bg-slate-100 border-b border-slate-200 px-4 sm:px-6 pt-3 flex flex-wrap gap-2">
+        <button type="button" id="tabBtn1" onclick="switchModalTab(1)"
+          class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-teal-700 border-t border-x border-slate-200">
+          1. Connexion Google Sheets (2 min)
+        </button>
+        <button type="button" id="tabBtn2" onclick="switchModalTab(2)"
+          class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900">
+          2. QR Code &amp; Lien Stagiaires
+        </button>
+        <button type="button" id="tabBtn3" onclick="switchModalTab(3)"
+          class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900">
+          3. Corrigé &amp; Aide au débriefing
+        </button>
+      </div>
+
+      <!-- Contenu des onglets -->
+      <div class="p-5 sm:p-6 max-h-[75vh] overflow-y-auto text-sm space-y-5">
+
+        <!-- ONGLET 1 : GOOGLE SHEETS & APPS SCRIPT -->
+        <div id="modalTab1" class="space-y-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <label for="trainerSheetUrlInput" class="block font-bold text-slate-900">
+              URL de déploiement Google Apps Script (<code class="text-xs bg-slate-200 px-1.5 py-0.5 rounded">.../exec</code>)
+            </label>
+            <input id="trainerSheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-mono text-xs sm:text-sm focus:border-teal-600 outline-none" />
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="saveSheetUrlFromModal()"
+                class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm transition">
+                💾 Enregistrer l'URL
+              </button>
+              <button type="button" onclick="sendTestLineToSheet()"
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition">
+                🧪 Envoyer une ligne de test
+              </button>
+              <button type="button" onclick="clearSheetUrl()"
+                class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs transition ml-auto">
+                Effacer
+              </button>
+            </div>
+            <div id="modalTestFeedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+          </div>
+
+          <!-- Mode d'emploi express + Script prêt à copier -->
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+            <div class="font-extrabold text-sm mb-1">⚡ Mode d'emploi Google Sheet en 4 clics :</div>
+            <p>1. Créez un Google Sheet vierge &rarr; menu <strong>Extensions &gt; Apps Script</strong>.</p>
+            <p>2. Remplacez tout le code par le script ci-dessous puis enregistrez (💾).</p>
+            <p>3. Cliquez sur <strong>Déployer &gt; Nouveau déploiement</strong> &rarr; Type : <strong>Application Web</strong>.</p>
+            <p>4. Choisissez <em>Exécuter en tant que :</em> <strong>Moi</strong> et <em>Qui peut y accéder :</em> <strong>Tout le monde</strong>. Copiez l'URL <code>/exec</code> obtenue ci-dessus !</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between bg-slate-800 text-slate-200 px-4 py-2 rounded-t-xl text-xs">
+              <span class="font-mono">Code.gs — Crée automatiquement les 12 colonnes</span>
+              <button type="button" onclick="copyAppsScript()" class="px-3 py-1 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold transition">
+                📋 Copier le script en 1 clic
+              </button>
+            </div>
+            <pre id="appsScriptPre" class="bg-slate-900 text-teal-300 p-4 rounded-b-xl text-xs font-mono overflow-x-auto leading-relaxed">function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var raw = e.postData ? e.postData.contents : "{}";
+    var data = JSON.parse(raw);
+
+    if (sheet.getLastRow() === 0) {
+      var headers = [
+        "Date/Heure",
+        "Participant",
+        "Profil",
+        "Score Global (%)",
+        "Temps",
+        "Savoir (%)",
+        "Savoir-Faire (%)",
+        "Savoir-Être (%)",
+        "Savoir-Faire Faire (%)",
+        "Pitch CSE (Texte à trous libre - Non noté)",
+        "Action collègues / Question matin (Non noté)",
+        "Détail Défis 1 à 8"
+      ];
+      sheet.appendRow(headers);
+      sheet.getRange(1, 1, 1, headers.length)
+        .setFontWeight("bold")
+        .setBackground("#0d9488")
+        .setFontColor("#ffffff");
+      sheet.setFrozenRows(1);
+    }
+
+    sheet.appendRow([
+      new Date(),
+      data.participant || "",
+      data.role || "",
+      data.globalScorePct !== undefined ? data.globalScorePct : "",
+      data.elapsedFormatted || "",
+      data.axes ? data.axes.savoir : "",
+      data.axes ? data.axes.savoir_faire : "",
+      data.axes ? data.axes.savoir_etre : "",
+      data.axes ? data.axes.savoir_faire_faire : "",
+      data.freePitch || "",
+      data.freeOpenQuestion || "",
+      data.challengesDetail || ""
+    ]);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ result: "ok" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ result: "error", error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+          </div>
+        </div>
+
+        <!-- ONGLET 2 : PARTAGE EXPRESS MOBILE & QR CODE -->
+        <div id="modalTab2" class="hidden space-y-4">
+          <div class="p-4 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-950 space-y-1.5">
+            <div class="font-extrabold text-sm">📲 Diffuser sur les smartphones en 30 secondes :</div>
+            <p>Glissez-déposez simplement ce fichier HTML sur <strong>app.netlify.com/drop</strong> (ou GitHub Pages / votre Drive hébergé) pour obtenir une URL publique, collez cette URL ci-dessous : le lien généré embarque automatiquement votre paramètre <code class="bg-teal-100 px-1 rounded">?sheet=...</code> pour que les stagiaires soient pré-connectés à votre Google Sheet dès le scan !</p>
+          </div>
+
+          <div class="space-y-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <label for="publicBaseUrlInput" class="block text-xs font-bold text-slate-700 mb-1">
+                Adresse web publique où est déposé le jeu :
+              </label>
+              <input id="publicBaseUrlInput" type="url" oninput="refreshShareLinkAndQR()"
+                placeholder="https://mon-jeu-vitalia.netlify.app"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-xs" />
+            </div>
+
+            <div>
+              <label for="preconnectedLinkOutput" class="block text-xs font-bold text-teal-800 mb-1">
+                🔗 Lien complet pré-connecté au Google Sheet à partager :
+              </label>
+              <div class="flex items-center gap-2">
+                <input id="preconnectedLinkOutput" type="text" readonly
+                  class="w-full px-3 py-2 rounded-lg border border-teal-300 bg-white font-mono text-xs text-slate-700" />
+                <button type="button" onclick="copyInputById('preconnectedLinkOutput', 'Lien stagiaires pré-connecté copié !')"
+                  class="px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shrink-0">
+                  Copier
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- QR Code géant projetable -->
+          <div class="p-5 rounded-2xl border border-slate-200 text-center bg-white space-y-2">
+            <div class="font-extrabold text-slate-900">Scannez pour rejoindre « Mission Vitalia Santé »</div>
+            <div class="flex justify-center py-2">
+              <div class="p-3 rounded-2xl border-2 border-teal-500/40 shadow-sm bg-white inline-block">
+                <img id="qrImage" alt="QR Code Stagiaires" class="w-52 h-52 mx-auto rounded-lg"
+                  onerror="this.classList.add('hidden'); document.getElementById('qrOfflineFallback').classList.remove('hidden');" />
+                <div id="qrOfflineFallback" class="hidden w-52 h-52 rounded-lg bg-slate-100 p-4 flex flex-col items-center justify-center text-xs text-slate-600">
+                  <span class="text-3xl mb-2">📡</span>
+                  <span>Collez l'adresse web publique ci-dessus (avec connexion Internet active) pour générer instantanément le QR Code à projeter.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ONGLET 3 : CORRIGÉ & AIDE AU DÉBRIEFING ORAL -->
+        <div id="modalTab3" class="hidden space-y-3 text-xs sm:text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h4 class="font-extrabold text-slate-900 mb-1">1. Les 5 enjeux &amp; la sinistralité dans la prestation santé</h4>
+            <p class="text-slate-700">Humain, Sociétal (continuité des soins patients + climat social), Économique (cotisation CARSAT + coûts indirects), Juridique et Médiatique (marque employeur dans un secteur en tension de recrutement). Rappeler le poids massif des <strong>manutentions manuelles (51 % des AT)</strong>, plain-pied (16 %), hauteur (12 %) et des <strong>TMS (85 % des MP)</strong>.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h4 class="font-extrabold text-slate-900 mb-1">2. L.4121-1, Délégation « C-A-M » &amp; Droit de retrait auprès de patients</h4>
+            <p class="text-slate-700">L'employeur protège la santé <strong>physique et mentale</strong>. Une délégation de pouvoirs n'exonère pénalement le dirigeant que si le cadre réunit <strong>Compétence + Autorité + Moyens</strong> réels. Le droit de retrait exige un motif raisonnable de danger grave et imminent, <strong>sans jamais créer un nouveau danger grave et imminent pour autrui</strong> (vigilance vitale en oxygénothérapie ou transfert patient).</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h4 class="font-extrabold text-slate-900 mb-1">3. Civil vs Faute Inexcusable vs Pénal</h4>
+            <p class="text-slate-700"><strong>Civil = Réparer/Indemniser</strong> (assurable). <strong>Faute inexcusable</strong> = conscience du danger + absence de mesures nécessaires (rente majorée + réparation intégrale des préjudices ; reste invocable même en cas de relaxe pénale). <strong>Pénal = Punir une infraction</strong> (amende/prison, strictement personnel et <strong>inassurable</strong>, vise la personne morale et/ou toute personne physique fautive).</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h4 class="font-extrabold text-slate-900 mb-1">4. Réseau d'acteurs (SPST) &amp; Statut CSE (Immunité vs Abus de droit)</h4>
+            <p class="text-slate-700">On parle bien aujourd'hui de <strong>SPST</strong> (Service de Prévention et de Santé au Travail). Le médecin du travail, l'Inspection du travail et l'agent prévention CARSAT sont <strong>invités de droit</strong> aux réunions CSE SSCT. Le CSE jouit d'une <strong>immunité</strong> en tant qu'instance consultative et ses élus sont <strong>salariés protégés</strong>, mais le détournement d'heures de délégation ou une alerte de mauvaise foi constitue un <strong>abus de droit</strong> sanctionnable.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-teal-50 border border-teal-200">
+            <h4 class="font-extrabold text-teal-950 mb-1">5. Posture gagnante en réunion avec l'employeur</h4>
+            <p class="text-teal-900">Sortir de l'émotion ou de la menace pénale d'emblée : arriver avec des <strong>faits précis et chiffrés</strong>, relier l'enjeu humain à l'enjeu économique/qualité des soins, rappeler l'adaptation du travail à l'homme et proposer l'appui constructif du <strong>SPST</strong> ou des aides financières <strong>CARSAT</strong>.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCRIPT APPLICATIF COMPLET                                 -->
+  <!-- ========================================================= -->
+  <script>
+    /****************************************************************
+     * 1. CONTENU PÉDAGOGIQUE DES 9 DÉFIS VITALIA SANTÉ
+     ****************************************************************/
+    const AXES_INFO = {
+      savoir: { label: "Savoir (Connaissances & Droit)", icon: "🧠", color: "bg-teal-600" },
+      savoir_faire: { label: "Savoir-faire (Analyse & Méthode)", icon: "🛠️", color: "bg-amber-500" },
+      savoir_etre: { label: "Savoir-être (Posture CSE en réunion)", icon: "🤝", color: "bg-orange-500" },
+      savoir_faire_faire: { label: "Savoir-faire faire (Mobilisation des acteurs)", icon: "🚀", color: "bg-emerald-600" }
+    };
+
+    const CHALLENGES = [
+      /* ---------------- DÉFI 1 : CATÉGORISATION DES 5 ENJEUX ---------------- */
+      {
+        num: 1,
+        type: "categorize",
+        graded: true,
+        points: 10,
+        axes: ["savoir"],
+        badge: "Défi 1 • Catégorisation",
+        title: "Les 5 Enjeux d'un accident chez Vitalia Santé",
+        story: "🚑 Récit terrain : Karim, technicien-installateur chez Vitalia Santé, se blesse grièvement au dos en montant seul un lit médicalisé au 3e étage sans ascenseur chez un patient.",
+        instruction: "Classez chacun des 5 impacts concrets de cet accident dans la bonne catégorie d'enjeu (touchez une carte puis sa case, ou glissez-déposez) :",
+        buckets: [
+          { id: "humain", title: "❤️ Enjeu Humain", tone: "border-rose-200 bg-rose-50/70 text-rose-950" },
+          { id: "societal", title: "🤝 Enjeu Sociétal (Social)", tone: "border-sky-200 bg-sky-50/70 text-sky-950" },
+          { id: "economique", title: "💶 Enjeu Économique", tone: "border-amber-200 bg-amber-50/70 text-amber-950" },
+          { id: "juridique", title: "⚖️ Enjeu Juridique", tone: "border-purple-200 bg-purple-50/70 text-purple-950" },
+          { id: "mediatique", title: "📣 Enjeu Médiatique (Image)", tone: "border-teal-200 bg-teal-50/70 text-teal-950" }
+        ],
+        cards: [
+          { id: "d1_c3", target: "economique", text: "Hausse du taux de cotisation AT/MP CARSAT, coûts de remplacement en intérim, retards de livraison et perte de productivité." },
+          { id: "d1_c1", target: "humain", text: "Douleurs physiques chroniques, atteinte psychologique et perte de revenus/capacité pour Karim et sa famille." },
+          { id: "d1_c5", target: "mediatique", text: "Avis négatifs d'établissements partenaires, mauvaise réputation employeur compliquant le recrutement de techniciens et d'infirmiers conseils." },
+          { id: "d1_c2", target: "societal", text: "Dégradation du climat social dans l'agence, tensions dans l'équipe et impact sur la qualité de continuité des soins aux patients." },
+          { id: "d1_c4", target: "juridique", text: "Enquête Inspection du travail, mise en cause pour manquement à l'obligation de sécurité (L.4121-1), risque de faute inexcusable voire poursuites pénales." }
+        ],
+        feedback: "Dans nos métiers de prestation de santé, ces <strong>5 enjeux sont indissociables</strong> : protéger l'intégrité de Karim (humain), c'est aussi préserver l'ambiance d'équipe et la continuité des soins aux patients (sociétal), maîtriser les coûts directs et indirects 3 à 5 fois plus élevés (économique), sécuriser l'entreprise face au juge (juridique) et rester attractif pour recruter (médiatique/image)."
+      },
+
+      /* ---------------- DÉFI 2 : ÉTIQUETAGE INFOGRAPHIE CHIFFRES CLÉS ---------------- */
+      {
+        num: 2,
+        type: "infographic_label",
+        graded: true,
+        points: 8,
+        axes: ["savoir", "savoir_faire"],
+        badge: "Défi 2 • Étiquetage sur infographie métier",
+        title: "Observatoire Santé-Sécurité : les Chiffres Clés AT / MP",
+        story: "📊 Avant la réunion CSE, vous affichez les statistiques nationales de l'Assurance Maladie – Risques Professionnels pour les comparer aux sinistres de Vitalia Santé.",
+        instruction: "Placez les 4 bons badges chiffrés sur le tableau de bord ci-dessous (attention, 2 étiquettes pièges se sont glissées dans la réserve !) :",
+        labelsPool: [
+          { id: "lbl_51", text: "51 % : Manutentions manuelles" },
+          { id: "lbl_trap1", text: "5 % des Maladies Professionnelles" },
+          { id: "lbl_16", text: "16 % : Chutes de plain-pied" },
+          { id: "lbl_85", text: "85 % des Maladies Professionnelles" },
+          { id: "lbl_trap2", text: "75 % : Risque chimique" },
+          { id: "lbl_12", text: "12 % : Chutes de hauteur" }
+        ],
+        slots: [
+          {
+            id: "slot_1",
+            icon: "📦",
+            heading: "Cause n°1 des accidents du travail",
+            context: "Comme chez nos livreurs-installateurs de lits médicalisés et cuves d'oxygène",
+            correctLabelId: "lbl_51"
+          },
+          {
+            id: "slot_2",
+            icon: "🚶",
+            heading: "2e cause d'accidents du travail",
+            context: "Lors des déplacements à pied en agence, en EHPAD ou au domicile des patients",
+            correctLabelId: "lbl_16"
+          },
+          {
+            id: "slot_3",
+            icon: "🪜",
+            heading: "3e cause grave d'accidents du travail",
+            context: "Stockage sur racks en entrepôt logistique, escabeaux, accès en hauteur",
+            correctLabelId: "lbl_12"
+          },
+          {
+            id: "slot_4",
+            icon: "🦴",
+            heading: "Part des Troubles Musculo-Squelettiques (TMS)",
+            context: "Proportion écrasante des TMS (dos, épaules, poignets) dans les MP reconnues",
+            correctLabelId: "lbl_85"
+          }
+        ],
+        feedback: "Ces ordres de grandeur sont de puissants leviers en réunion : <strong>plus d'1 accident du travail sur 2 (51 %) vient de la manutention manuelle</strong>, suivie des chutes de plain-pied (16 %) et de hauteur (12 %). Quant aux TMS, ils représentent <strong>85 % des maladies professionnelles</strong> reconnues : investir dans des aides techniques au portage chez Vitalia Santé cible directement le risque majeur !"
+      },
+
+      /* ---------------- DÉFI 3 : TEXTE À TROUS GUIDÉ ---------------- */
+      {
+        num: 3,
+        type: "guided_cloze",
+        graded: true,
+        points: 12,
+        axes: ["savoir", "savoir_faire"],
+        badge: "Défi 3 • Texte à trous juridique",
+        title: "Employeur, Salarié, Délégation & Droit de retrait",
+        story: "📋 Trois situations concrètes remontent des agences régionales de Vitalia Santé. Vérifions la solidité de vos repères dans le Code du travail !",
+        instruction: "Complétez les 6 blancs de ce récit juridique à l'aide des menus déroulants :",
+        paragraphs: [
+          {
+            parts: [
+              { type: "text", val: "1. Selon l'article " },
+              { type: "blank", id: "b1", options: ["L. 1221-1", "L. 4121-1", "R. 4224-1"], correct: "L. 4121-1" },
+              { type: "text", val: " du Code du travail, l'employeur doit prendre toutes les mesures nécessaires (prévention, information/formation, organisation et moyens adaptés) pour assurer la sécurité et protéger la santé " },
+              { type: "blank", id: "b2", options: ["uniquement physique sur chantier", "physique et mentale", "exclusivement des salariés en CDI"], correct: "physique et mentale" },
+              { type: "text", val: " des travailleurs." }
+            ]
+          },
+          {
+            parts: [
+              { type: "text", val: "2. Le directeur régional pense s'exonérer de sa responsabilité pénale sur le responsable d'agence locale. Or, une délégation de pouvoirs n'est valable que si le délégataire cumule réellement 3 conditions : la " },
+              { type: "blank", id: "b3", options: ["Compétence", "Prime de risque", "Ancienneté"], correct: "Compétence" },
+              { type: "text", val: ", l'" },
+              { type: "blank", id: "b4", options: ["Autorité", "Assurance personnelle", "Habilitation médicale"], correct: "Autorité" },
+              { type: "text", val: " et les " },
+              { type: "blank", id: "b5", options: ["Moyens", "Diplômes universitaires", "Horaires libres"], correct: "Moyens" },
+              { type: "text", val: " nécessaires." }
+            ]
+          },
+          {
+            parts: [
+              { type: "text", val: "3. Face à un utilitaire de livraison dont les freins lâchent, un technicien alerte immédiatement son responsable et exerce son droit de retrait (danger grave et imminent). Attention toutefois dans nos métiers de la santé : ce retrait ne doit jamais créer pour autrui (notamment un patient dépendant sous assistance respiratoire) " },
+              { type: "blank", id: "b6", options: ["un simple retard administratif", "une perte financière pour l'agence", "une nouvelle situation de danger grave et imminent"], correct: "une nouvelle situation de danger grave et imminent" },
+              { type: "text", val: "." }
+            ]
+          }
+        ],
+        feedback: "<strong>3 réflexes d'or à retenir :</strong><br>• <strong>Art. L.4121-1</strong> : l'employeur protège la santé <em>physique ET mentale</em> (charge mentale des coordinatrices incluse), face à l'art. L.4122-1 côté salarié.<br>• <strong>Délégation C-A-M</strong> : sans <em>Compétence, Autorité et Moyens</em> (autonomie budgétaire et décisionnelle réelle), la délégation tombe devant le juge pénal.<br>• <strong>Droit de retrait en santé (Art. L.4131-1 et L.4132-1)</strong> : gratuit et protégé contre toute sanction si le motif est raisonnable, mais le salarié doit alerter immédiatement pour sécuriser la continuité vitale auprès du patient sans mettre autrui en danger grave et imminent."
+      },
+
+      /* ---------------- DÉFI 4 : COMPARATIF CIVIL / FAUTE INEXCUSABLE / PÉNAL ---------------- */
+      {
+        num: 4,
+        type: "categorize",
+        graded: true,
+        points: 12,
+        axes: ["savoir", "savoir_faire"],
+        badge: "Défi 4 • Tableau comparatif juridique",
+        title: "Civil, Pénal et Faute Inexcusable : ne plus confondre !",
+        story: "⚖️ À l'entrepôt régional Vitalia, un accident grave survient sur un chariot élévateur défectueux, pourtant signalé deux mois plus tôt à la direction. Deux procédures s'ouvrent en parallèle.",
+        instruction: "Associez chacune des 6 règles juridiques à la bonne colonne (touchez une carte puis sa colonne cible, ou glissez-déposez) :",
+        buckets: [
+          { id: "civil", title: "🛡️ Responsabilité CIVILE (Base)", tone: "border-sky-300 bg-sky-50/80 text-sky-950" },
+          { id: "inexcusable", title: "🔥 FAUTE INEXCUSABLE (Civil renforcé)", tone: "border-amber-300 bg-amber-50/80 text-amber-950" },
+          { id: "penal", title: "🚨 Responsabilité PÉNALE", tone: "border-rose-300 bg-rose-50/80 text-rose-950" }
+        ],
+        cards: [
+          { id: "d4_1", target: "civil", text: "Objectif : Réparer et indemniser forfaitairement les dommages subis par la victime (couvert par les cotisations / assurances)." },
+          { id: "d4_2", target: "penal", text: "Objectif : Punir un comportement dangereux (infraction : imprudence, négligence, manquement délibéré) par une amende ou de la prison." },
+          { id: "d4_4", target: "inexcusable", text: "Définie par 2 critères cumulatifs : l'employeur avait (ou aurait dû avoir) CONSCIENCE DU DANGER et n'a pas pris les MESURES NÉCESSAIRES." },
+          { id: "d4_3", target: "penal", text: "Strictement personnelle et INASSURABLE : aucune assurance ne peut payer l'amende à la place du condamné." },
+          { id: "d4_5", target: "inexcusable", text: "Permet à la victime d'obtenir une majoration de sa rente AT/MP et la réparation intégrale de ses souffrances et préjudices." },
+          { id: "d4_6", target: "penal", text: "Peut viser l'entreprise (personne morale) ET/OU personnellement le dirigeant, un encadrant délégataire ou un salarié fautif." }
+        ],
+        feedback: "<strong>Synthèse limpide :</strong> Le <strong>Civil répare</strong> tandis que le <strong>Pénal punit</strong> (et ne s'assure jamais !). Quant à la <strong>Faute inexcusable de l'employeur</strong> (Art. L.452-1 Code de la Sécurité sociale), elle est reconnue dès que l'employeur avait ou aurait dû avoir <em>conscience du danger</em> et n'a pas pris les <em>mesures nécessaires</em> — a fortiori lorsque le risque avait déjà été signalé (bénéfice de droit, Art. L.4131-4 du Code du travail)."
+      },
+
+      /* ---------------- DÉFI 5 : JEU DES 4 FAMILLES DE LA PRÉVENTION ---------------- */
+      {
+        num: 5,
+        type: "categorize",
+        graded: true,
+        points: 12,
+        axes: ["savoir", "savoir_faire_faire"],
+        badge: "Défi 5 • Jeu des Familles de la Prévention 🃏",
+        title: "« On n'est pas seul ! » — Les 4 Familles d'Acteurs",
+        story: "🃏 En prévention, agir isolément épuise. Pour réussir chez Vitalia Santé, il faut savoir mobiliser tout le réseau d'acteurs internes et externes !",
+        instruction: "Piochez chaque carte Acteur et rangez-la dans sa Famille de prévention :",
+        buckets: [
+          { id: "fam1", title: "🏢 Famille 1 — Pilotage, Soutien & Secours Interne", tone: "border-teal-300 bg-teal-50/70 text-teal-950" },
+          { id: "fam2", title: "🗳️ Famille 2 — Représentation du Personnel", tone: "border-orange-300 bg-orange-50/70 text-orange-950" },
+          { id: "fam3", title: "🩺 Famille 3 — Santé, Conseil & Expertise Technique", tone: "border-emerald-300 bg-emerald-50/70 text-emerald-950" },
+          { id: "fam4", title: "🏛️ Famille 4 — Contrôle Légal & Assurance Risques Pro", tone: "border-indigo-300 bg-indigo-50/70 text-indigo-950" }
+        ],
+        cards: [
+          { id: "act_spst", target: "fam3", text: "🩺 Le SPST (Service de Prévention et de Santé au Travail) — Équipe pluridisciplinaire & médecin du travail : suivi de santé, visites, étude des postes et conseil préventif." },
+          { id: "act_emp", target: "fam1", text: "👔 Employeur & Encadrement — Décide, organise, évalue les risques dans le DUERP et veille à l'application sur le terrain." },
+          { id: "act_insp", target: "fam4", text: "⚖️ L'Inspection du travail — Contrôle l'application du Code du travail, conseille, met en demeure, dresse des PV ou stoppe un danger." },
+          { id: "act_cse", target: "fam2", text: "📣 Le CSE (Comité Social et Économique) — Porte la voix des salariés, inspecte, enquête sur les AT et est consulté sur la prévention." },
+          { id: "act_rh", target: "fam1", text: "📂 RH (Ressources Humaines) — Suit les formations sécurité, accueils, arrêts, maintien en emploi et climat social." },
+          { id: "act_inrs", target: "fam3", text: "🔬 L'INRS — Organisme de référence scientifique : études, guides méthodologiques, brochures et outils de prévention." },
+          { id: "act_sst", target: "fam1", text: "⛑️ Salariés & SST (Sauveteurs Secouristes du Travail) — Acteurs au quotidien, portent secours en urgence et remontent les risques terrain." },
+          { id: "act_carsat", target: "fam4", text: "🏦 La CARSAT — Assureur risques pros : calcule le taux AT/MP, accorde des aides financières ou inflige des majorations, et conseille." }
+        ],
+        feedback: "<strong>Vous n'êtes jamais seuls !</strong> Retenez bien l'appellation officielle actuelle : on ne parle plus de « médecine du travail » mais du <strong>SPST (Service de Prévention et de Santé au Travail)</strong>, qui regroupe autour du médecin du travail des infirmiers en santé au travail, ergonomes, psychologues et IPRP. Combinés à l'INRS, la CARSAT et l'Inspection du travail, ce sont des alliés majeurs pour le CSE, les RH et l'encadrement."
+      },
+
+      /* ---------------- DÉFI 6 : RAFALE VRAI / FAUX (6 CARTES EXPRESS) ---------------- */
+      {
+        num: 6,
+        type: "true_false_cards",
+        graded: true,
+        points: 12,
+        axes: ["savoir", "savoir_etre"],
+        badge: "Défi 6 • Rafale Vrai / Faux (6 Cartes Express)",
+        title: "Statut du CSE : Protection, Membres de droit & Abus de droit",
+        story: "⚡ Passons au crible les droits, la protection et aussi les limites éthiques et juridiques du mandat d'élu CSE.",
+        instruction: "Indiquez VRAI ou FAUX pour chacune de ces 6 affirmations :",
+        statements: [
+          {
+            id: "vf1",
+            text: "1. En tant qu'élu du CSE, je bénéficie du statut de salarié protégé : mon licenciement éventuel nécessite l'autorisation de l'Inspecteur du travail.",
+            answer: true,
+            explain: "VRAI — Cette protection légale garantit l'indépendance de l'élu contre toute mesure de représailles liée à l'exercice de son mandat."
+          },
+          {
+            id: "vf2",
+            text: "2. En cas d'accident grave dans l'entreprise, le CSE peut être condamné pénalement en tant qu'instance parce qu'il n'a pas voté la bonne solution de prévention.",
+            answer: false,
+            explain: "FAUX — Immunité de l'instance consultative : le CSE émet des avis et propositions mais n'a ni le pouvoir de direction ni le budget. Seul un membre commettant une faute personnelle sur son propre poste de travail engage sa responsabilité de salarié."
+          },
+          {
+            id: "vf3",
+            text: "3. Le médecin du travail (SPST), l'agent de contrôle de l'Inspection du travail et l'agent prévention de la CARSAT sont invités de droit aux réunions du CSE portant sur la santé, la sécurité et les conditions de travail.",
+            answer: true,
+            explain: "VRAI — Ils sont invités de droit aux réunions SSCT du CSE : pensez à leur transmettre l'ordre du jour et à solliciter leur éclairage !"
+          },
+          {
+            id: "vf4",
+            text: "4. Le statut de salarié protégé empêche toute sanction si un élu utilise ses heures de délégation pour partir en week-end personnel ou déclenche une alerte de danger grave manifestement inventée pour bloquer un service.",
+            answer: false,
+            explain: "FAUX — C'est un ABUS DE DROIT ! Le détournement du mandat à des fins personnelles ou la mauvaise foi caractérisée expose au remboursement des heures, à des sanctions disciplinaires (pouvant aller jusqu'au licenciement autorisé) voire judiciaires."
+          },
+          {
+            id: "vf5",
+            text: "5. Si le tribunal correctionnel relaxe l'employeur au pénal, la victime ne peut plus jamais faire reconnaître la faute inexcusable au civil.",
+            answer: false,
+            explain: "FAUX — Depuis la loi du 10 juillet 2000 (art. 4-1 CPP), l'absence de faute pénale non intentionnelle n'empêche pas la reconnaissance de la faute inexcusable devant le Pôle social du Tribunal judiciaire."
+          },
+          {
+            id: "vf6",
+            text: "6. Lors d'une enquête accident menée par le CSE, il faut recueillir uniquement des faits observables et mesurables, et écarter les jugements ou opinions (« il était pressé », « il a été imprudent »).",
+            answer: true,
+            explain: "VRAI — Une enquête sérieuse recherche les causes techniques et organisationnelles à partir de faits objectifs, jamais un coupable."
+          }
+        ],
+        feedback: "<strong>Équilibre du mandat CSE :</strong> Le statut de <em>salarié protégé</em> et l'<em>immunité consultative</em> donnent au CSE la liberté de porter des sujets difficiles sans crainte, tandis que la loyauté et le refus de tout <em>abus de droit</em> fondent sa crédibilité face à l'employeur et aux salariés."
+      },
+
+      /* ---------------- DÉFI 7 : HISTOIRE INTERACTIVE EN 2 SCÈNES ---------------- */
+      {
+        num: 7,
+        type: "branching_story",
+        graded: true,
+        points: 12,
+        axes: ["savoir_etre"],
+        badge: "Défi 7 • Histoire interactive en salle de réunion",
+        title: "En réunion CSE face à l'employeur : trouver la posture juste",
+        story: "🗣️ Place au savoir-être ! Lorsqu'un sujet a des enjeux humains et financiers forts, la façon de l'amener en réunion détermine souvent si l'on repart avec un blocage... ou avec un plan d'action concret.",
+        instruction: "Choisissez votre prise de parole dans chacune des 2 scènes consécutives de la réunion trimestrielle Vitalia Santé :",
+        scenes: [
+          {
+            id: "sceneA",
+            title: "Scène A — L'ouverture du sujet chaud",
+            context: "Chez Vitalia Santé, 4 coordinatrices de soins et 3 livreurs-installateurs signalent une surcharge intense et des douleurs lombaires. Vous devez amener ce sujet à fort enjeu en réunion CSE face à une Direction tendue sur les coûts. Quelle prise de parole choisissez-vous ?",
+            options: [
+              {
+                id: "sA_1",
+                text: "« C'est inadmissible ! Tout le monde craque à cause de vos plannings inhumains. Si quelqu'un fait un burn-out ou se bloque le dos, ce sera directement le pénal et la faute inexcusable pour vous ! »",
+                scoreRatio: 0.2,
+                tag: "⚠️ Piège du clash émotionnel & de la menace d'emblée",
+                comment: "L'intention de protéger est louable, mais attaquer par l'accusation générale et la menace pénale braque immédiatement la Direction sur la défensive au lieu d'ouvrir l'analyse des causes."
+              },
+              {
+                id: "sA_2",
+                text: "« Quelques salariés se plaignent un peu de fatigue en ce moment, on voulait juste vous le dire rapidement en fin de réunion si vous avez 2 minutes... »",
+                scoreRatio: 0,
+                tag: "❌ Piège de l'effacement en question diverse",
+                comment: "Minimiser un risque fort sans faits chiffrés ni inscription structurée à l'ordre du jour condamne le sujet à être balayé sans suite."
+              },
+              {
+                id: "sA_3",
+                text: "« Nous avons inscrit ce point avec des faits précis : 3 arrêts liés au dos ce trimestre et 12 heures sup' hebdomadaires en coordination. C'est un enjeu humain pour les équipes, mais aussi économique et qualité pour nos patients. Regardons ensemble les causes organisationnelles et associons le SPST pour étudier les postes. »",
+                scoreRatio: 1,
+                tag: "✅ Posture CSE constructive, factuelle et multi-enjeux",
+                comment: "Excellent ! Vous posez des faits indiscutables, vous parlez aussi le langage de l'entreprise (coûts d'arrêts, qualité des soins patients) et vous proposez l'appui neutre et expert du SPST."
+              }
+            ]
+          },
+          {
+            id: "sceneB",
+            title: "Scène B — Le rebond face à l'objection budgétaire",
+            context: "Le Directeur répond : « Les diables électriques monte-escaliers coûtent trop cher, et puis les techniciens ne plient même pas les genoux comme appris en formation ! » Comment rebondissez-vous ?",
+            options: [
+              {
+                id: "sB_1",
+                text: "« C'est faux, vous cherchez toujours à accuser les salariés pour ne rien payer ! »",
+                scoreRatio: 0.1,
+                tag: "⚠️ Piège du ping-pong stérile",
+                comment: "Vous restez enfermé dans un duel d'opinions sans ramener la discussion sur le terrain méthodologique et les solutions."
+              },
+              {
+                id: "sB_2",
+                text: "« Rappelons posément que l'art. L.4121-1 demande d'adapter le travail à l'homme avant de tout faire reposer sur le geste individuel. Un seul arrêt de 45 jours coûte plus cher qu'un diable motorisé, et la CARSAT propose justement des subventions TMS Pros : sollicitons leur ingénieur-conseil ! »",
+                scoreRatio: 1,
+                tag: "✅ Rebond gagnant : Droit posé + Calcul économique + Acteur CARSAT",
+                comment: "Imparable ! Vous rappelez le principe d'adaptation du travail à l'homme sans agressivité, vous démontrez la rentabilité de l'investissement et vous apportez une solution de co-financement externe via la CARSAT."
+              },
+              {
+                id: "sB_3",
+                text: "« Bon, dans ce cas faisons simplement une affiche de rappel dans l'entrepôt pour leur dire de plier les genoux. »",
+                scoreRatio: 0,
+                tag: "❌ Piège de la mesure symbolique inefficace",
+                comment: "Une simple affiche ne supprimera jamais le poids d'un lit médicalisé à monter au 3e étage sans ascenseur !"
+              }
+            ]
+          }
+        ],
+        feedback: "<strong>La formule magique en réunion CSE :</strong> <em>Faits précis + Croisement des enjeux (Humain + Économique/Qualité soins) + Rappel posé des principes de prévention + Mobilisation d'un allié expert (SPST, CARSAT)</em>. Ferme sur le fond, constructif sur la forme !"
+      },
+
+      /* ---------------- DÉFI 8 : SÉLECTION MULTIPLE (SAVOIR-FAIRE FAIRE) ---------------- */
+      {
+        num: 8,
+        type: "multi_select",
+        graded: true,
+        points: 12,
+        axes: ["savoir_faire_faire"],
+        badge: "Défi 8 • Sélection multiple (3 bonnes pratiques)",
+        title: "Savoir-faire faire : comment inciter les autres acteurs à agir ?",
+        story: "🚀 Un CSE ou un préventeur efficace ne porte pas toute la sécurité sur ses seules épaules : il donne envie aux équipes, aux managers et aux partenaires d'agir ensemble.",
+        instruction: "Parmi ces 5 actions chez Vitalia Santé, cochez les 3 bonnes pratiques pour embarquer durablement les autres acteurs :",
+        choices: [
+          {
+            id: "m8_1",
+            correct: true,
+            text: "Préparer les visites terrain en impliquant directement les techniciens et soignants pour qu'ils proposent et testent eux-mêmes le futur matériel d'aide à la manutention."
+          },
+          {
+            id: "m8_4",
+            correct: false,
+            text: "Rédiger seul les consignes de sécurité dans le bureau du CSE sans consulter les managers de proximité ni les équipes."
+          },
+          {
+            id: "m8_2",
+            correct: true,
+            text: "Créer un canal simple de remontée des « presqu'accidents » avec l'encadrement et les SST, en valorisant ceux qui signalent sans jamais les stigmatiser."
+          },
+          {
+            id: "m8_5",
+            correct: false,
+            text: "Dire aux salariés de ne plus parler à leur manager et de passer exclusivement par le CSE pour la moindre question technique."
+          },
+          {
+            id: "m8_3",
+            correct: true,
+            text: "Inviter en amont le médecin du travail / l'équipe du SPST à croiser la fiche d'entreprise avec le DUERP avant la réunion annuelle de prévention."
+          }
+        ],
+        feedback: "<strong>Le vrai Savoir-faire faire :</strong> Faire tester le matériel par les utilisateurs garantit leur adhésion, encourager le signalement bienveillant des presqu'accidents avec les managers et les SST nourrit la prévention avant la blessure, et croiser Fiche d'entreprise du SPST et DUERP professionnalise le dialogue social. À l'inverse, court-circuiter l'encadrement ou décider en chambre isole le CSE !"
+      },
+
+      /* ---------------- DÉFI 9 : ATELIER LIBRE NON NOTÉ (~10 % DU JEU) ---------------- */
+      {
+        num: 9,
+        type: "free_expression",
+        graded: false,
+        points: 0,
+        axes: [],
+        badge: "Défi 9 • Expression libre (~10 % du parcours)",
+        title: "Mon pitch réunion & ma piste d'action chez Vitalia / dans mon service",
+        story: "🌱 Place à votre propre voix ! Ici, aucun barème, aucun piège : vos réponses préparent simplement notre tour de table de ce matin."
+      }
+    ];
+
+    /****************************************************************
+     * 2. ÉTAT DE LA SESSION STAGIAIRE
+     ****************************************************************/
+    const STORAGE_KEY_SHEET = "vitalia_reveil_sheet_url";
+    const STORAGE_KEY_XL = "vitalia_reveil_xl";
+
+    const appState = {
+      participant: "",
+      role: "Élu·e CSE",
+      sheetUrl: "",
+      projectorXL: false,
+      currentIdx: 0,
+      startTimeMs: 0,
+      elapsedSec: 0,
+      timerHandle: null,
+      validatedCurrent: false,
+
+      // Interactions tactiles temporaires
+      selectedTouchId: null,
+      placements: {}, // cardId/labelId -> bucketId/slotId (ou slotId -> labelId pour Défi 2)
+      tfAnswers: {},  // statementId -> boolean
+      storyAnswers: {}, // sceneId -> optionId
+
+      // Résultats cumulés (Défis 1 à 8 uniquement)
+      earnedPoints: 0,
+      maxPoints: CHALLENGES.filter(c => c.graded).reduce((s, c) => s + c.points, 0),
+      axesScores: {
+        savoir: { earned: 0, max: 0 },
+        savoir_faire: { earned: 0, max: 0 },
+        savoir_etre: { earned: 0, max: 0 },
+        savoir_faire_faire: { earned: 0, max: 0 }
+      },
+      history: [],
+
+      // Réponses libres non notées (Défi 9)
+      freeFields: { f1: "", f2: "", f3: "", f4: "" },
+      freePitchFull: "",
+      freeOpenQuestion: "",
+
+      // Payload final pour Google Sheets
+      finalPayload: null
+    };
+
+    /****************************************************************
+     * 3. INITIALISATION & PARAMÈTRE URL ?sheet=...
+     ****************************************************************/
+    window.addEventListener("DOMContentLoaded", () => {
+      // Lecture automatique de ?sheet=https://script.google.com/... (ou ?webhook=...)
+      const params = new URLSearchParams(window.location.search);
+      const urlSheet = params.get("sheet") || params.get("webhook");
+      const savedSheet = localStorage.getItem(STORAGE_KEY_SHEET) || "";
+
+      if (urlSheet && urlSheet.trim().startsWith("https://")) {
+        appState.sheetUrl = urlSheet.trim();
+        localStorage.setItem(STORAGE_KEY_SHEET, appState.sheetUrl);
+      } else if (savedSheet) {
+        appState.sheetUrl = savedSheet.trim();
+      }
+
+      if (localStorage.getItem(STORAGE_KEY_XL) === "1") {
+        appState.projectorXL = true;
+        document.body.classList.add("projector-xl");
+      }
+
+      updateSheetIndicators();
+    });
+
+    function notify(msg, tone = "info") {
+      const host = document.getElementById("toastHost");
+      const styles = {
+        info: "bg-slate-900 text-white border-slate-700",
+        success: "bg-teal-700 text-white border-teal-500",
+        warn: "bg-orange-600 text-white border-orange-400",
+        error: "bg-rose-700 text-white border-rose-500"
+      };
+      const div = document.createElement("div");
+      div.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-bold animate-enter ${styles[tone] || styles.info}`;
+      div.textContent = msg;
+      host.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = "0";
+        div.style.transition = "opacity 0.25s ease";
+        setTimeout(() => div.remove(), 260);
+      }, 3300);
+    }
+
+    function toggleProjectorXL() {
+      appState.projectorXL = !appState.projectorXL;
+      document.body.classList.toggle("projector-xl", appState.projectorXL);
+      localStorage.setItem(STORAGE_KEY_XL, appState.projectorXL ? "1" : "0");
+      notify(appState.projectorXL ? "🔍 Mode Texte XL (Vidéoprojecteur) activé" : "💻 Taille de texte standard rétablie");
+    }
+
+    function updateSheetIndicators() {
+      const dot = document.getElementById("headerSheetDot");
+      const welcomeBox = document.getElementById("welcomeSheetBox");
+
+      if (appState.sheetUrl) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-900";
+        dot.title = "Connecté au Google Sheet du formateur";
+        if (welcomeBox) {
+          welcomeBox.className = "p-3.5 rounded-xl border border-teal-200 bg-teal-50/80 text-teal-950 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2";
+          welcomeBox.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-600 shrink-0"></span>
+              <span><strong>Liaison Google Sheets active :</strong> vos résultats et votre atelier libre seront transmis automatiquement au formateur à la fin du parcours.</span>
+            </div>
+            <button type="button" onclick="openTrainerModal()" class="text-xs font-bold text-teal-700 hover:underline shrink-0 self-start sm:self-center">Modifier</button>
+          `;
+        }
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-300 border border-slate-900";
+        dot.title = "Google Sheets non configuré";
+        if (welcomeBox) {
+          welcomeBox.className = "p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2";
+          welcomeBox.innerHTML = `
+            <span>💡 <strong>Liaison Google Sheets :</strong> aucune URL configurée pour l'instant (vous pourrez aussi la coller à la fin ou via le bouton Formateur).</span>
+            <button type="button" onclick="openTrainerModal()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs shrink-0 self-start sm:self-center">⚙️ Configurer Sheets</button>
+          `;
+        }
+      }
+    }
+
+    /****************************************************************
+     * 4. LANCEMENT DU PARCOURS & CHRONOMÈTRE
+     ****************************************************************/
+    function startGame(e) {
+      e.preventDefault();
+      const nameVal = document.getElementById("participantName").value.trim();
+      const roleVal = document.getElementById("participantRole").value;
+      if (!nameVal) {
+        notify("Merci d'indiquer votre Prénom & Nom (ou le nom du binôme).", "warn");
+        return;
+      }
+
+      appState.participant = nameVal;
+      appState.role = roleVal;
+      appState.currentIdx = 0;
+      appState.earnedPoints = 0;
+      appState.history = [];
+      appState.freeFields = { f1: "", f2: "", f3: "", f4: "" };
+      appState.freePitchFull = "";
+      appState.freeOpenQuestion = "";
+
+      // Réinitialiser les barèmes des 4 axes
+      appState.axesScores = {
+        savoir: { earned: 0, max: 0 },
+        savoir_faire: { earned: 0, max: 0 },
+        savoir_etre: { earned: 0, max: 0 },
+        savoir_faire_faire: { earned: 0, max: 0 }
+      };
+      CHALLENGES.forEach((ch) => {
+        if (ch.graded) {
+          ch.axes.forEach((ax) => {
+            appState.axesScores[ax].max += ch.points;
+          });
+        }
+      });
+
+      // Basculer d'écran
+      document.getElementById("screenWelcome").classList.add("hidden");
+      document.getElementById("screenResults").classList.add("hidden");
+      document.getElementById("screenChallenge").classList.remove("hidden");
+      document.getElementById("hudTimerChip").classList.remove("hidden");
+      document.getElementById("hudTimerChip").classList.add("flex");
+      document.getElementById("hudProgressWrap").classList.remove("hidden");
+
+      // Lancer le chronomètre
+      if (appState.timerHandle) clearInterval(appState.timerHandle);
+      appState.startTimeMs = Date.now();
+      appState.elapsedSec = 0;
+      document.getElementById("hudTimerValue").textContent = "00:00";
+      appState.timerHandle = setInterval(() => {
+        appState.elapsedSec = Math.floor((Date.now() - appState.startTimeMs) / 1000);
+        document.getElementById("hudTimerValue").textContent = formatTime(appState.elapsedSec);
+      }, 1000);
+
+      renderChallenge();
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    /****************************************************************
+     * 5. MOTEUR DE RENDU DES 9 DÉFIS
+     ****************************************************************/
+    function renderChallenge() {
+      const ch = CHALLENGES[appState.currentIdx];
+      appState.validatedCurrent = false;
+      appState.selectedTouchId = null;
+      appState.placements = {};
+      appState.tfAnswers = {};
+      appState.storyAnswers = {};
+
+      // Barre de progression
+      document.getElementById("hudStepTitle").textContent = `Défi ${ch.num} / ${CHALLENGES.length} — ${ch.title}`;
+      document.getElementById("hudStepBadge").textContent = `Défi ${ch.num} / ${CHALLENGES.length}`;
+      document.getElementById("hudProgressBar").style.width = `${Math.round((ch.num / CHALLENGES.length) * 100)}%`;
+
+      // Badges d'axes ou badge "Non noté"
+      let axesHtml = "";
+      if (ch.graded) {
+        axesHtml = ch.axes.map((ax) => {
+          const info = AXES_INFO[ax];
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">${info.icon} ${info.label.split(" (")[0]}</span>`;
+        }).join("");
+      } else {
+        axesHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300">🌱 Expression libre — Non noté / Sans jugement</span>`;
+      }
+
+      let bodyHtml = "";
+      if (ch.type === "categorize") bodyHtml = renderCategorize(ch);
+      else if (ch.type === "infographic_label") bodyHtml = renderInfographicLabel(ch);
+      else if (ch.type === "guided_cloze") bodyHtml = renderGuidedCloze(ch);
+      else if (ch.type === "true_false_cards") bodyHtml = renderTrueFalseCards(ch);
+      else if (ch.type === "branching_story") bodyHtml = renderBranchingStory(ch);
+      else if (ch.type === "multi_select") bodyHtml = renderMultiSelect(ch);
+      else if (ch.type === "free_expression") bodyHtml = renderFreeExpression(ch);
+
+      const card = document.getElementById("challengeCard");
+      card.innerHTML = `
+        <div class="animate-enter">
+          <!-- En-tête du défi -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-200">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-lg bg-teal-700 text-white text-xs font-extrabold tracking-wide uppercase">${ch.badge}</span>
+              ${axesHtml}
+            </div>
+            <span class="text-xs font-bold ${ch.graded ? 'text-slate-500' : 'text-emerald-700'}">
+              ${ch.graded ? ch.points + ' pts' : 'Hors barème (0 jugement)'}
+            </span>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-3">${ch.title}</h2>
+
+          <!-- Récit Vitalia Santé -->
+          <div class="p-4 rounded-xl bg-slate-50 border-l-4 border-teal-600 text-slate-800 text-sm sm:text-base leading-relaxed mb-4 font-medium">
+            ${ch.story}
+          </div>
+
+          ${ch.instruction ? `<p class="text-sm sm:text-base font-bold text-slate-800 mb-5">${ch.instruction}</p>` : ""}
+
+          <!-- Zone interactive -->
+          <div id="challengeBody">
+            ${bodyHtml}
+          </div>
+
+          <!-- Zone de feedback après validation -->
+          <div id="challengeFeedback" class="hidden mt-6"></div>
+
+          <!-- Barre d'action inférieure -->
+          <div class="mt-7 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span id="actionHelperText" class="text-xs text-slate-500">
+              ${ch.graded ? "Validez votre réponse pour découvrir l'éclairage métier Vitalia Santé." : "Vos mots ne modifient pas votre score et seront transmis tels quels pour préparer nos échanges."}
+            </span>
+            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+              <button id="btnValidateStep" type="button" onclick="validateStep()"
+                class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm sm:text-base shadow-sm transition">
+                ${ch.graded ? "✔️ Valider ce défi" : "🌱 Enregistrer & Voir mon bilan"}
+              </button>
+              <button id="btnNextStep" type="button" onclick="nextStep()"
+                class="hidden w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm sm:text-base shadow-sm transition">
+                ${ch.num === CHALLENGES.length ? "🏆 Accéder au bilan final →" : "Défi suivant →"}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* ================================================================
+     * MÉCANIQUE A : CATÉGORISATION & JEU DES FAMILLES (Défis 1, 4, 5)
+     * Fonctionne par Toucher-Sélectionner + Toucher-Placer ET Drag&Drop
+     * ================================================================ */
+    function renderCategorize(ch) {
+      const gridCols = ch.buckets.length === 3
+        ? "grid-cols-1 lg:grid-cols-3"
+        : ch.buckets.length === 4
+        ? "grid-cols-1 md:grid-cols-2"
+        : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
+
+      return `
+        <div class="space-y-5">
+          <!-- Pioche / Réserve de cartes -->
+          <div id="catPoolZone"
+            ondragover="event.preventDefault()"
+            ondrop="handleDropToPool(event)"
+            class="p-4 rounded-2xl bg-slate-100 border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                🃏 Cartes à placer (<span id="catRemainingCount">${ch.cards.length}</span> restantes)
+              </span>
+              <span class="text-xs font-bold text-teal-700">
+                👆 Touchez une carte puis touchez sa destination (ou glissez-déposez)
+              </span>
+            </div>
+            <div id="catPoolList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${ch.cards.map((c) => `
+                <button type="button" id="card_${c.id}" draggable="true"
+                  ondragstart="handleDragStart(event, '${c.id}')"
+                  onclick="handleTapCard('${c.id}', event)"
+                  class="touch-item text-left p-3.5 rounded-xl bg-white border border-slate-300 hover:border-teal-500 shadow-sm text-xs sm:text-sm font-medium text-slate-800 leading-snug">
+                  ${c.text}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Cibles / Familles / Colonnes -->
+          <div class="grid ${gridCols} gap-3.5">
+            ${ch.buckets.map((b) => `
+              <div id="bucket_${b.id}"
+                ondragover="handleBucketDragOver(event, '${b.id}')"
+                ondragleave="handleBucketDragLeave('${b.id}')"
+                ondrop="handleBucketDrop(event, '${b.id}')"
+                onclick="handleTapBucket('${b.id}')"
+                class="drop-target rounded-2xl border-2 border-dashed p-4 min-h-[128px] flex flex-col cursor-pointer ${b.tone}">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <span class="font-extrabold text-sm">${b.title}</span>
+                  <span class="text-[11px] font-semibold opacity-75 shrink-0">+ Déposer ici</span>
+                </div>
+                <div id="bucketList_${b.id}" class="flex flex-col gap-2 flex-1"></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleTapCard(cardId, ev) {
+      if (ev) ev.stopPropagation();
+      if (appState.validatedCurrent) return;
+      appState.selectedTouchId = appState.selectedTouchId === cardId ? null : cardId;
+      refreshTouchHighlights();
+    }
+
+    function refreshTouchHighlights() {
+      document.querySelectorAll(".touch-item").forEach((el) => {
+        el.classList.toggle("is-selected", el.id === `card_${appState.selectedTouchId}` || el.id === `lbl_${appState.selectedTouchId}`);
+      });
+      document.querySelectorAll(".drop-target").forEach((zone) => {
+        zone.classList.toggle("ready-to-receive", Boolean(appState.selectedTouchId));
+      });
+    }
+
+    function handleTapBucket(bucketId) {
+      if (appState.validatedCurrent || !appState.selectedTouchId) return;
+      moveCardToBucket(appState.selectedTouchId, bucketId);
+      appState.selectedTouchId = null;
+      refreshTouchHighlights();
+    }
+
+    function moveCardToBucket(cardId, bucketId) {
+      appState.placements[cardId] = bucketId;
+      const cardEl = document.getElementById(`card_${cardId}`);
+      const listEl = document.getElementById(`bucketList_${bucketId}`);
+      if (cardEl && listEl) listEl.appendChild(cardEl);
+      updateRemainingCardsCount();
+    }
+
+    function handleDragStart(ev, id) {
+      if (appState.validatedCurrent) return;
+      ev.dataTransfer.setData("text/plain", id);
+    }
+
+    function handleBucketDragOver(ev, bucketId) {
+      if (appState.validatedCurrent) return;
+      ev.preventDefault();
+      document.getElementById(`bucket_${bucketId}`).classList.add("drag-hover");
+    }
+
+    function handleBucketDragLeave(bucketId) {
+      const el = document.getElementById(`bucket_${bucketId}`);
+      if (el) el.classList.remove("drag-hover");
+    }
+
+    function handleBucketDrop(ev, bucketId) {
+      if (appState.validatedCurrent) return;
+      ev.preventDefault();
+      handleBucketDragLeave(bucketId);
+      const cardId = ev.dataTransfer.getData("text/plain");
+      if (cardId) {
+        moveCardToBucket(cardId, bucketId);
+        appState.selectedTouchId = null;
+        refreshTouchHighlights();
+      }
+    }
+
+    function handleDropToPool(ev) {
+      if (appState.validatedCurrent) return;
+      ev.preventDefault();
+      const cardId = ev.dataTransfer.getData("text/plain");
+      if (cardId && appState.placements[cardId]) {
+        delete appState.placements[cardId];
+        const cardEl = document.getElementById(`card_${cardId}`);
+        const poolList = document.getElementById("catPoolList");
+        if (cardEl && poolList) poolList.appendChild(cardEl);
+        updateRemainingCardsCount();
+      }
+    }
+
+    function updateRemainingCardsCount() {
+      const ch = CHALLENGES[appState.currentIdx];
+      const rem = ch.cards.length - Object.keys(appState.placements).length;
+      const span = document.getElementById("catRemainingCount");
+      if (span) span.textContent = rem;
+    }
+
+    /* ================================================================
+     * MÉCANIQUE B : ÉTIQUETAGE SUR INFOGRAPHIE MÉTIER (Défi 2)
+     * ================================================================ */
+    function renderInfographicLabel(ch) {
+      return `
+        <div class="space-y-5">
+          <!-- Réserve de badges chiffrés (4 vrais + 2 pièges) -->
+          <div class="p-4 rounded-2xl bg-slate-100 border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">🏷️ Étiquettes chiffrées disponibles (dont 2 pièges)</span>
+              <span class="text-xs font-bold text-teal-700">👆 Touchez un badge puis touchez l'indicateur correspondant</span>
+            </div>
+            <div id="labelPool" class="flex flex-wrap gap-2.5">
+              ${ch.labelsPool.map((l) => `
+                <button type="button" id="lbl_${l.id}" draggable="true"
+                  ondragstart="handleDragStart(event, '${l.id}')"
+                  onclick="handleTapLabel('${l.id}', event)"
+                  class="touch-item px-4 py-2.5 rounded-xl bg-white border-2 border-teal-600/40 hover:border-teal-600 text-xs sm:text-sm font-extrabold text-slate-900 shadow-sm">
+                  ${l.text}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Tableau de bord infographique SVG/Cartes -->
+          <div class="rounded-2xl bg-slate-900 text-white p-5 sm:p-6 border border-slate-800 shadow-inner">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-teal-400"></span>
+                <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-teal-300">Observatoire Santé-Sécurité — Vitalia Santé</span>
+              </div>
+              <span class="text-[11px] text-slate-400">4 emplacements à compléter</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${ch.slots.map((s) => `
+                <div id="slotBox_${s.id}"
+                  ondragover="handleSlotDragOver(event, '${s.id}')"
+                  ondragleave="handleSlotDragLeave('${s.id}')"
+                  ondrop="handleSlotDrop(event, '${s.id}')"
+                  onclick="handleTapSlot('${s.id}')"
+                  class="drop-target rounded-xl bg-slate-800/90 border-2 border-dashed border-slate-600 hover:border-teal-400 p-4 cursor-pointer flex flex-col justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-xl shrink-0">
+                      ${s.icon}
+                    </div>
+                    <div>
+                      <div class="font-extrabold text-sm sm:text-base text-white">${s.heading}</div>
+                      <p class="text-xs text-slate-300 mt-0.5 leading-snug">${s.context}</p>
+                    </div>
+                  </div>
+                  <div id="slotTarget_${s.id}" class="min-h-[44px] rounded-xl bg-slate-950/60 border border-slate-700 px-3 py-2 flex items-center justify-between text-xs text-slate-400">
+                    <span>Déposer une étiquette chiffrée ici...</span>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleTapLabel(labelId, ev) {
+      if (ev) ev.stopPropagation();
+      if (appState.validatedCurrent) return;
+      appState.selectedTouchId = appState.selectedTouchId === labelId ? null : labelId;
+      refreshTouchHighlights();
+    }
+
+    function handleTapSlot(slotId) {
+      if (appState.validatedCurrent) return;
+      // Si aucune étiquette n'est sélectionnée mais que le slot contient déjà une étiquette, la remettre dans la réserve
+      if (!appState.selectedTouchId) {
+        if (appState.placements[slotId]) {
+          delete appState.placements[slotId];
+          redrawInfographicSlots();
+        }
+        return;
+      }
+      assignLabelToSlot(appState.selectedTouchId, slotId);
+      appState.selectedTouchId = null;
+      refreshTouchHighlights();
+    }
+
+    function handleSlotDragOver(ev, slotId) {
+      if (appState.validatedCurrent) return;
+      ev.preventDefault();
+      document.getElementById(`slotBox_${slotId}`).classList.add("border-teal-400");
+    }
+
+    function handleSlotDragLeave(slotId) {
+      const box = document.getElementById(`slotBox_${slotId}`);
+      if (box) box.classList.remove("border-teal-400");
+    }
+
+    function handleSlotDrop(ev, slotId) {
+      if (appState.validatedCurrent) return;
+      ev.preventDefault();
+      handleSlotDragLeave(slotId);
+      const labelId = ev.dataTransfer.getData("text/plain");
+      if (labelId) {
+        assignLabelToSlot(labelId, slotId);
+        appState.selectedTouchId = null;
+        refreshTouchHighlights();
+      }
+    }
+
+    function assignLabelToSlot(labelId, slotId) {
+      // Retirer ce label s'il était déjà posé sur un autre slot
+      Object.keys(appState.placements).forEach((sKey) => {
+        if (appState.placements[sKey] === labelId) delete appState.placements[sKey];
+      });
+      appState.placements[slotId] = labelId;
+      redrawInfographicSlots();
+    }
+
+    function redrawInfographicSlots() {
+      const ch = CHALLENGES[appState.currentIdx];
+      const usedIds = Object.values(appState.placements);
+
+      // Mettre à jour l'état visuel de la réserve
+      ch.labelsPool.forEach((l) => {
+        const btn = document.getElementById(`lbl_${l.id}`);
+        if (btn) {
+          const isUsed = usedIds.includes(l.id);
+          btn.classList.toggle("opacity-35", isUsed);
+        }
+      });
+
+      // Mettre à jour chaque emplacement
+      ch.slots.forEach((s) => {
+        const targetDiv = document.getElementById(`slotTarget_${s.id}`);
+        const placedId = appState.placements[s.id];
+        if (!placedId) {
+          targetDiv.className = "min-h-[44px] rounded-xl bg-slate-950/60 border border-slate-700 px-3 py-2 flex items-center justify-between text-xs text-slate-400";
+          targetDiv.innerHTML = `<span>Déposer une étiquette chiffrée ici...</span>`;
+        } else {
+          const lblObj = ch.labelsPool.find((x) => x.id === placedId);
+          targetDiv.className = "min-h-[44px] rounded-xl bg-teal-500 text-slate-950 px-3.5 py-2 flex items-center justify-between text-xs sm:text-sm font-extrabold shadow";
+          targetDiv.innerHTML = `<span>🏷️ ${lblObj.text}</span><span class="text-xs opacity-75 ml-2" title="Cliquer pour retirer">✕</span>`;
+        }
+      });
+    }
+
+    /* ================================================================
+     * MÉCANIQUE C : TEXTE À TROUS GUIDÉ (Défi 3)
+     * ================================================================ */
+    function renderGuidedCloze(ch) {
+      return `
+        <div class="space-y-4">
+          ${ch.paragraphs.map((p, idx) => `
+            <div id="clozePara_${idx}" class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 text-sm sm:text-base leading-loose text-slate-800">
+              ${p.parts.map((part) => {
+                if (part.type === "text") return `<span>${part.val}</span>`;
+                return `
+                  <span class="inline-block my-1">
+                    <select id="cloze_${part.id}" class="px-3 py-1.5 rounded-xl border-2 border-teal-600/50 bg-white font-bold text-slate-900 focus:border-teal-600 outline-none text-xs sm:text-sm">
+                      <option value="">— Choisir —</option>
+                      ${part.options.map((o) => `<option value="${escapeAttr(o)}">${o}</option>`).join("")}
+                    </select>
+                    <span id="clozeFix_${part.id}" class="hidden text-xs font-extrabold ml-1"></span>
+                  </span>
+                `;
+              }).join("")}
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    /* ================================================================
+     * MÉCANIQUE D : RAFALE VRAI / FAUX — 6 CARTES EXPRESS (Défi 6)
+     * ================================================================ */
+    function renderTrueFalseCards(ch) {
+      return `
+        <div class="space-y-3.5">
+          ${ch.statements.map((st) => `
+            <div id="tfCard_${st.id}" class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 transition">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <p class="text-sm sm:text-base font-semibold text-slate-800 leading-snug md:max-w-2xl">
+                  ${st.text}
+                </p>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <button type="button" id="tfBtnTrue_${st.id}" onclick="selectTF('${st.id}', true)"
+                    class="px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-xs sm:text-sm font-extrabold text-slate-700 hover:border-teal-600 transition">
+                    VRAI
+                  </button>
+                  <button type="button" id="tfBtnFalse_${st.id}" onclick="selectTF('${st.id}', false)"
+                    class="px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-xs sm:text-sm font-extrabold text-slate-700 hover:border-orange-500 transition">
+                    FAUX
+                  </button>
+                </div>
+              </div>
+              <div id="tfExplain_${st.id}" class="hidden mt-3 pt-3 border-t border-slate-200/80 text-xs sm:text-sm font-medium"></div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function selectTF(stId, val) {
+      if (appState.validatedCurrent) return;
+      appState.tfAnswers[stId] = val;
+      const btnT = document.getElementById(`tfBtnTrue_${stId}`);
+      const btnF = document.getElementById(`tfBtnFalse_${stId}`);
+      btnT.className = val === true
+        ? "px-5 py-2.5 rounded-xl border-2 border-teal-600 bg-teal-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition"
+        : "px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-xs sm:text-sm font-extrabold text-slate-700 hover:border-teal-600 transition";
+      btnF.className = val === false
+        ? "px-5 py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-xs sm:text-sm font-extrabold shadow-sm transition"
+        : "px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-xs sm:text-sm font-extrabold text-slate-700 hover:border-slate-700 transition";
+    }
+
+    /* ================================================================
+     * MÉCANIQUE E : HISTOIRE INTERACTIVE EN 2 SCÈNES (Défi 7)
+     * ================================================================ */
+    function renderBranchingStory(ch) {
+      return `
+        <div class="space-y-6">
+          ${ch.scenes.map((sc) => `
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-6 space-y-3.5">
+              <div class="inline-block px-3 py-1 rounded-full bg-orange-100 text-orange-900 text-xs font-extrabold uppercase tracking-wider">
+                ${sc.title}
+              </div>
+              <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">${sc.context}</p>
+              <div class="space-y-2.5 pt-1">
+                ${sc.options.map((opt) => `
+                  <button type="button" id="storyOpt_${opt.id}" onclick="selectStoryOption('${sc.id}', '${opt.id}')"
+                    class="w-full text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-teal-500 transition text-xs sm:text-sm text-slate-800 leading-relaxed">
+                    <div>${opt.text}</div>
+                    <div id="storyFeedback_${opt.id}" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 text-xs"></div>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function selectStoryOption(sceneId, optId) {
+      if (appState.validatedCurrent) return;
+      appState.storyAnswers[sceneId] = optId;
+      const ch = CHALLENGES[appState.currentIdx];
+      const scene = ch.scenes.find((s) => s.id === sceneId);
+      scene.options.forEach((o) => {
+        const btn = document.getElementById(`storyOpt_${o.id}`);
+        if (o.id === optId) {
+          btn.className = "w-full text-left p-4 rounded-xl border-2 border-teal-600 bg-teal-50/70 shadow-sm transition text-xs sm:text-sm text-slate-950 font-semibold leading-relaxed";
+        } else {
+          btn.className = "w-full text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-teal-500 transition text-xs sm:text-sm text-slate-800 leading-relaxed";
+        }
+      });
+    }
+
+    /* ================================================================
+     * MÉCANIQUE F : SÉLECTION MULTIPLE (Défi 8)
+     * ================================================================ */
+    function renderMultiSelect(ch) {
+      return `
+        <div class="space-y-2.5">
+          ${ch.choices.map((c) => `
+            <label id="msRow_${c.id}" class="flex items-start gap-3.5 p-4 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-white cursor-pointer transition">
+              <input type="checkbox" id="msChk_${c.id}" class="mt-1 w-5 h-5 rounded text-teal-600 focus:ring-teal-500 border-slate-300 shrink-0" />
+              <div class="flex-1 text-sm sm:text-base text-slate-800 leading-snug font-medium">
+                ${c.text}
+                <div id="msNote_${c.id}" class="hidden mt-1.5 text-xs font-extrabold"></div>
+              </div>
+            </label>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    /* ================================================================
+     * MÉCANIQUE G : ATELIER LIBRE NON NOTÉ / SANS JUGEMENT (Défi 9)
+     * ================================================================ */
+    function renderFreeExpression() {
+      return `
+        <div class="space-y-6">
+          <!-- Bandeau rassurant ultra-visible -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border-2 border-emerald-300 text-emerald-950 flex items-start gap-3.5">
+            <span class="text-2xl shrink-0">🌱</span>
+            <div class="text-xs sm:text-sm leading-relaxed">
+              <strong class="block text-sm sm:text-base font-extrabold text-emerald-900 mb-0.5">
+                Zone d'expression libre — NON NOTÉE &amp; SANS JUGEMENT
+              </strong>
+              Il n'y a ni bonne ni mauvaise réponse ici : vos mots <strong>ne modifient pas votre score</strong> et servent uniquement à préparer nos échanges de la matinée !
+            </div>
+          </div>
+
+          <!-- Partie A : Texte à trous libre ("Mon pitch CSE") -->
+          <div class="p-5 sm:p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-teal-700">
+              Partie A — Mon pitch pour amener un sujet fort en réunion avec l'employeur
+            </div>
+            <p class="text-xs text-slate-500">Complétez librement les 4 zones de la phrase avec un sujet qui vous tient à cœur :</p>
+
+            <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 text-sm sm:text-base leading-loose text-slate-800">
+              « Lors d'une prochaine réunion avec l'employeur, pour aborder le sujet de
+              <input id="freeF1" type="text" placeholder="ex. manutention, charge mentale, risque routier..."
+                class="inline-block w-full sm:w-72 mx-1 my-1 px-3 py-1.5 rounded-lg border-2 border-teal-500/50 focus:border-teal-600 bg-teal-50/30 font-semibold text-teal-950 text-sm outline-none" />,
+              je m'appuierai sur des éléments factuels comme
+              <input id="freeF2" type="text" placeholder="quels faits, retours terrain ou chiffres ?"
+                class="inline-block w-full sm:w-72 mx-1 my-1 px-3 py-1.5 rounded-lg border-2 border-teal-500/50 focus:border-teal-600 bg-teal-50/30 font-semibold text-teal-950 text-sm outline-none" />.
+              Pour convaincre la direction d'agir, je soulignerai l'enjeu
+              <input id="freeF3" type="text" placeholder="quel(s) enjeu(x) ? humain, éco, qualité..."
+                class="inline-block w-full sm:w-64 mx-1 my-1 px-3 py-1.5 rounded-lg border-2 border-teal-500/50 focus:border-teal-600 bg-teal-50/30 font-semibold text-teal-950 text-sm outline-none" />
+              et je proposerai de mobiliser
+              <input id="freeF4" type="text" placeholder="quel(s) acteur(s) interne/externe ? SPST, CARSAT..."
+                class="inline-block w-full sm:w-72 mx-1 my-1 px-3 py-1.5 rounded-lg border-2 border-teal-500/50 focus:border-teal-600 bg-teal-50/30 font-semibold text-teal-950 text-sm outline-none" />
+              afin d'embarquer les équipes. »
+            </div>
+          </div>
+
+          <!-- Partie B : Question ouverte libre -->
+          <div class="p-5 sm:p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <label for="freeOpenInput" class="block text-sm sm:text-base font-extrabold text-slate-900">
+              Partie B — Comment aimeriez-vous inciter concrètement vos collègues à s'impliquer davantage en prévention (ou quelle question sur la journée d'hier souhaitez-vous qu'on clarifie ce matin) ?
+            </label>
+            <textarea id="freeOpenInput" rows="3"
+              placeholder="Écrivez librement votre idée terrain ou la question que vous aimeriez poser au formateur ce matin..."
+              class="w-full p-3.5 rounded-xl border-2 border-slate-300 focus:border-teal-600 bg-white text-sm text-slate-900 outline-none"></textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    /****************************************************************
+     * 6. VALIDATION PÉDAGOGIQUE DE CHAQUE DÉFI
+     ****************************************************************/
+    function validateStep() {
+      if (appState.validatedCurrent) return;
+      const ch = CHALLENGES[appState.currentIdx];
+      let stepEarned = 0;
+      let stepSummary = "";
+
+      /* --- Validation Catégorisation / Familles / Comparatif (Défis 1, 4, 5) --- */
+      if (ch.type === "categorize") {
+        const count = Object.keys(appState.placements).length;
+        if (count < ch.cards.length) {
+          notify(`Il vous reste ${ch.cards.length - count} carte(s) à placer avant de valider.`, "warn");
+          return;
+        }
+        let ok = 0;
+        ch.cards.forEach((c) => {
+          const userBucket = appState.placements[c.id];
+          const el = document.getElementById(`card_${c.id}`);
+          const expectedTitle = ch.buckets.find((b) => b.id === c.target).title;
+          if (userBucket === c.target) {
+            ok++;
+            el.className = "text-left p-3 rounded-xl bg-emerald-50 border-2 border-emerald-600 text-xs sm:text-sm font-semibold text-emerald-950";
+            el.innerHTML = `✅ ${c.text}`;
+          } else {
+            el.className = "text-left p-3 rounded-xl bg-rose-50 border-2 border-rose-500 text-xs sm:text-sm font-semibold text-rose-950";
+            el.innerHTML = `❌ ${c.text}<div class="mt-1 text-xs font-extrabold text-rose-700">→ Attendu : ${expectedTitle}</div>`;
+          }
+        });
+        stepEarned = Math.round((ok / ch.cards.length) * ch.points * 10) / 10;
+        stepSummary = `${ok}/${ch.cards.length} bien classés`;
+      }
+
+      /* --- Validation Étiquetage Infographie (Défi 2) --- */
+      else if (ch.type === "infographic_label") {
+        const filled = Object.keys(appState.placements).length;
+        if (filled < ch.slots.length) {
+          notify("Complétez les 4 emplacements de l'Observatoire avant de valider.", "warn");
+          return;
+        }
+        let ok = 0;
+        ch.slots.forEach((s) => {
+          const chosenId = appState.placements[s.id];
+          const targetDiv = document.getElementById(`slotTarget_${s.id}`);
+          const correctObj = ch.labelsPool.find((l) => l.id === s.correctLabelId);
+          const chosenObj = ch.labelsPool.find((l) => l.id === chosenId);
+          if (chosenId === s.correctLabelId) {
+            ok++;
+            targetDiv.className = "min-h-[44px] rounded-xl bg-emerald-400 text-slate-950 px-3.5 py-2 flex items-center justify-between text-xs sm:text-sm font-extrabold";
+            targetDiv.innerHTML = `<span>✅ ${chosenObj.text}</span>`;
+          } else {
+            targetDiv.className = "min-h-[44px] rounded-xl bg-rose-500 text-white px-3.5 py-2 flex flex-col justify-center text-xs font-bold";
+            targetDiv.innerHTML = `<span>❌ Choisi : ${chosenObj.text}</span><span class="text-amber-200 mt-0.5">→ Attendu : ${correctObj.text}</span>`;
+          }
+        });
+        stepEarned = Math.round((ok / ch.slots.length) * ch.points * 10) / 10;
+        stepSummary = `${ok}/${ch.slots.length} chiffres exacts`;
+      }
+
+      /* --- Validation Texte à trous guidé (Défi 3) --- */
+      else if (ch.type === "guided_cloze") {
+        const blanks = [];
+        ch.paragraphs.forEach((p) => p.parts.forEach((pt) => { if (pt.type === "blank") blanks.push(pt); }));
+        for (const b of blanks) {
+          if (!document.getElementById(`cloze_${b.id}`).value) {
+            notify("Complétez les 6 menus déroulants du récit avant de valider.", "warn");
+            return;
+          }
+        }
+        let ok = 0;
+        blanks.forEach((b) => {
+          const sel = document.getElementById(`cloze_${b.id}`);
+          const fix = document.getElementById(`clozeFix_${b.id}`);
+          sel.disabled = true;
+          fix.classList.remove("hidden");
+          if (sel.value === b.correct) {
+            ok++;
+            sel.classList.add("border-emerald-600", "bg-emerald-50", "text-emerald-950");
+            fix.className = "text-xs font-extrabold text-emerald-700 ml-1";
+            fix.textContent = "✅";
+          } else {
+            sel.classList.add("border-rose-500", "bg-rose-50", "text-rose-900");
+            fix.className = "text-xs font-extrabold text-rose-700 ml-1";
+            fix.textContent = `(Attendu : ${b.correct})`;
+          }
+        });
+        stepEarned = Math.round((ok / blanks.length) * ch.points * 10) / 10;
+        stepSummary = `${ok}/${blanks.length} blancs exacts`;
+      }
+
+      /* --- Validation Rafale Vrai / Faux (Défi 6) --- */
+      else if (ch.type === "true_false_cards") {
+        for (const st of ch.statements) {
+          if (appState.tfAnswers[st.id] === undefined) {
+            notify("Répondez par VRAI ou FAUX aux 6 cartes avant de valider.", "warn");
+            return;
+          }
+        }
+        let ok = 0;
+        ch.statements.forEach((st) => {
+          const userVal = appState.tfAnswers[st.id];
+          const cardEl = document.getElementById(`tfCard_${st.id}`);
+          const expEl = document.getElementById(`tfExplain_${st.id}`);
+          expEl.classList.remove("hidden");
+          if (userVal === st.answer) {
+            ok++;
+            cardEl.classList.add("border-emerald-500", "bg-emerald-50/60");
+            expEl.className = "mt-3 pt-3 border-t border-emerald-200 text-xs sm:text-sm font-semibold text-emerald-900";
+            expEl.innerHTML = `✅ ${st.explain}`;
+          } else {
+            cardEl.classList.add("border-rose-400", "bg-rose-50/60");
+            expEl.className = "mt-3 pt-3 border-t border-rose-200 text-xs sm:text-sm font-semibold text-rose-900";
+            expEl.innerHTML = `❌ ${st.explain}`;
+          }
+        });
+        stepEarned = Math.round((ok / ch.statements.length) * ch.points * 10) / 10;
+        stepSummary = `${ok}/${ch.statements.length} Vrai/Faux justes`;
+      }
+
+      /* --- Validation Histoire Interactive en 2 Scènes (Défi 7) --- */
+      else if (ch.type === "branching_story") {
+        for (const sc of ch.scenes) {
+          if (!appState.storyAnswers[sc.id]) {
+            notify("Choisissez votre prise de parole pour la Scène A et la Scène B.", "warn");
+            return;
+          }
+        }
+        let ratioSum = 0;
+        ch.scenes.forEach((sc) => {
+          const chosenId = appState.storyAnswers[sc.id];
+          sc.options.forEach((opt) => {
+            const btn = document.getElementById(`storyOpt_${opt.id}`);
+            const fb = document.getElementById(`storyFeedback_${opt.id}`);
+            if (opt.id === chosenId) {
+              ratioSum += opt.scoreRatio;
+              fb.classList.remove("hidden");
+              fb.innerHTML = `<strong class="block mb-0.5">${opt.tag}</strong><span>${opt.comment}</span>`;
+              if (opt.scoreRatio === 1) {
+                btn.className = "w-full text-left p-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-xs sm:text-sm text-emerald-950 font-semibold";
+              } else {
+                btn.className = "w-full text-left p-4 rounded-xl border-2 border-amber-500 bg-amber-50 text-xs sm:text-sm text-amber-950 font-semibold";
+              }
+            } else if (opt.scoreRatio === 1) {
+              fb.classList.remove("hidden");
+              fb.innerHTML = `<strong class="text-emerald-800">💡 Posture optimale recommandée : ${opt.tag}</strong> — ${opt.comment}`;
+              btn.className = "w-full text-left p-4 rounded-xl border-2 border-emerald-500/60 bg-emerald-50/40 text-xs sm:text-sm text-slate-800";
+            }
+          });
+        });
+        stepEarned = Math.round((ratioSum / ch.scenes.length) * ch.points * 10) / 10;
+        stepSummary = `${stepEarned}/${ch.points} pts posture CSE`;
+      }
+
+      /* --- Validation Sélection Multiple (Défi 8) --- */
+      else if (ch.type === "multi_select") {
+        const checkedCount = ch.choices.filter((c) => document.getElementById(`msChk_${c.id}`).checked).length;
+        if (checkedCount === 0) {
+          notify("Cochez les bonnes pratiques avant de valider.", "warn");
+          return;
+        }
+        let ok = 0;
+        ch.choices.forEach((c) => {
+          const chk = document.getElementById(`msChk_${c.id}`);
+          const row = document.getElementById(`msRow_${c.id}`);
+          const note = document.getElementById(`msNote_${c.id}`);
+          chk.disabled = true;
+          note.classList.remove("hidden");
+          if (chk.checked === c.correct) {
+            ok++;
+            row.classList.add("border-emerald-500", "bg-emerald-50/60");
+            note.className = "mt-1.5 text-xs font-extrabold text-emerald-700";
+            note.textContent = c.correct ? "✅ Bonne pratique collaborative !" : "✅ Bien déjoué : c'était un piège d'isolement.";
+          } else {
+            row.classList.add("border-rose-400", "bg-rose-50/60");
+            note.className = "mt-1.5 text-xs font-extrabold text-rose-700";
+            note.textContent = c.correct ? "❌ À retenir : cette pratique embarque efficacement les acteurs." : "❌ Piège : agir sans l'encadrement ni les équipes bloque la prévention.";
+          }
+        });
+        stepEarned = Math.round((ok / ch.choices.length) * ch.points * 10) / 10;
+        stepSummary = `${ok}/${ch.choices.length} items maîtrisés`;
+      }
+
+      /* --- Validation Bienveillante Atelier Libre NON NOTÉ (Défi 9) --- */
+      else if (ch.type === "free_expression") {
+        const f1 = document.getElementById("freeF1").value.trim();
+        const f2 = document.getElementById("freeF2").value.trim();
+        const f3 = document.getElementById("freeF3").value.trim();
+        const f4 = document.getElementById("freeF4").value.trim();
+        const openQ = document.getElementById("freeOpenInput").value.trim();
+
+        if (f1.length < 2 || f2.length < 2 || f3.length < 2 || f4.length < 2 || openQ.length < 3) {
+          notify("Glissez au moins quelques mots dans chaque champ pour préparer votre pitch et votre question du matin 🌱", "warn");
+          return;
+        }
+
+        ["freeF1", "freeF2", "freeF3", "freeF4", "freeOpenInput"].forEach((id) => {
+          document.getElementById(id).disabled = true;
+        });
+
+        appState.freeFields = { f1, f2, f3, f4 };
+        appState.freePitchFull = `Lors d'une prochaine réunion avec l'employeur, pour aborder le sujet de « ${f1} », je m'appuierai sur des éléments factuels comme « ${f2} ». Pour convaincre la direction d'agir, je soulignerai l'enjeu « ${f3} » et je proposerai de mobiliser « ${f4} » afin d'embarquer les équipes.`;
+        appState.freeOpenQuestion = openQ;
+
+        appState.validatedCurrent = true;
+        const fbDiv = document.getElementById("challengeFeedback");
+        fbDiv.classList.remove("hidden");
+        fbDiv.innerHTML = `
+          <div class="rounded-2xl bg-emerald-900 text-white p-5 sm:p-6 shadow-md animate-enter">
+            <div class="flex items-center gap-2 text-emerald-300 font-extrabold text-sm sm:text-base mb-1.5">
+              <span>🌱</span><span>Merci pour votre partage ! (Enregistré hors barème, sans aucun jugement)</span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+              Votre pitch de réunion et votre piste terrain sont prêts : vous allez pouvoir les retrouver sur votre écran bilan et ils seront transmis tels quels au formateur pour nourrir nos échanges de la matinée.
+            </p>
+          </div>
+        `;
+        document.getElementById("btnValidateStep").classList.add("hidden");
+        document.getElementById("btnNextStep").classList.remove("hidden");
+        fbDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      }
+
+      // Enregistrement des points pour les défis notés 1 à 8
+      appState.validatedCurrent = true;
+      appState.earnedPoints += stepEarned;
+      ch.axes.forEach((ax) => {
+        appState.axesScores[ax].earned += stepEarned;
+      });
+      appState.history.push({
+        num: ch.num,
+        title: ch.title,
+        earned: stepEarned,
+        max: ch.points,
+        summary: stepSummary,
+        feedback: ch.feedback
+      });
+
+      // Affichage du feedback métier bienveillant
+      const ratio = stepEarned / ch.points;
+      const scoreBadgeStyle = ratio >= 0.85
+        ? "bg-teal-400/20 text-teal-200 border-teal-400/40"
+        : ratio >= 0.5
+        ? "bg-amber-400/20 text-amber-200 border-amber-400/40"
+        : "bg-orange-400/20 text-orange-200 border-orange-400/40";
+
+      const fbDiv = document.getElementById("challengeFeedback");
+      fbDiv.classList.remove("hidden");
+      fbDiv.innerHTML = `
+        <div class="rounded-2xl bg-slate-900 text-white p-5 sm:p-6 border border-slate-700 shadow-md animate-enter">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 text-teal-300 font-extrabold text-sm sm:text-base">
+              <span>💡</span><span>L'éclairage Prévention — Vitalia Santé</span>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold border ${scoreBadgeStyle}">
+              ${stepEarned} / ${ch.points} pts (${stepSummary})
+            </span>
+          </div>
+          <div class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            ${ch.feedback}
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btnValidateStep").classList.add("hidden");
+      document.getElementById("btnNextStep").classList.remove("hidden");
+      fbDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function nextStep() {
+      if (appState.currentIdx < CHALLENGES.length - 1) {
+        appState.currentIdx++;
+        renderChallenge();
+      } else {
+        showFinalResults();
+      }
+    }
+
+    /****************************************************************
+     * 7. ÉCRAN DE BILAN FINAL & TRANSMISSION GOOGLE SHEETS
+     ****************************************************************/
+    function showFinalResults() {
+      if (appState.timerHandle) clearInterval(appState.timerHandle);
+
+      document.getElementById("screenChallenge").classList.add("hidden");
+      document.getElementById("hudProgressWrap").classList.add("hidden");
+      document.getElementById("screenResults").classList.remove("hidden");
+
+      const globalPct = Math.round((appState.earnedPoints / appState.maxPoints) * 100);
+      const timeFormatted = formatTime(appState.elapsedSec);
+
+      document.getElementById("resName").textContent = `Bravo ${appState.participant} !`;
+      document.getElementById("resMeta").textContent = `Profil : ${appState.role} • Récapitulatif du ${new Date().toLocaleDateString("fr-FR")}`;
+      document.getElementById("resScorePct").textContent = globalPct;
+      document.getElementById("resTime").textContent = `Temps : ${timeFormatted}`;
+
+      let levelText = "";
+      if (globalPct >= 85) levelText = "🌟 Ambassadeur Prévention Vitalia — Repères juridiques et posture CSE très solides !";
+      else if (globalPct >= 65) levelText = "🛡️ Relais Prévention Opérationnel — De très bons acquis pour peser positivement en réunion !";
+      else levelText = "🧭 Équipier Prévention en éveil — Les fondamentaux prennent place, le débriefing du matin va tout consolider !";
+      document.getElementById("resLevelBadge").textContent = levelText;
+
+      // Calcul par axe
+      const axesPct = {};
+      const barsContainer = document.getElementById("axesBarsContainer");
+      barsContainer.innerHTML = "";
+
+      Object.keys(AXES_INFO).forEach((axKey) => {
+        const meta = AXES_INFO[axKey];
+        const sc = appState.axesScores[axKey];
+        const pct = sc.max > 0 ? Math.round((sc.earned / sc.max) * 100) : 0;
+        axesPct[axKey] = pct;
+
+        barsContainer.innerHTML += `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="font-bold text-xs sm:text-sm text-slate-900">${meta.icon} ${meta.label}</span>
+              <span class="font-extrabold text-sm sm:text-base text-slate-900">${pct} %</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full ${meta.color} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      // Pitch libre du Défi 9
+      document.getElementById("resPitchSentence").textContent = appState.freePitchFull || "—";
+      document.getElementById("resOpenQuestionText").textContent = appState.freeOpenQuestion || "—";
+
+      // Récapitulatif des 8 défis
+      const recapEl = document.getElementById("recapList");
+      recapEl.innerHTML = appState.history.map((h) => `
+        <details class="group rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+          <summary class="px-4 py-3 cursor-pointer flex items-center justify-between gap-3 font-bold text-xs sm:text-sm text-slate-900 hover:bg-slate-100 list-none">
+            <span>Défi ${h.num} — ${h.title}</span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-white border border-slate-200 text-teal-800 shrink-0">${h.earned}/${h.max} pts</span>
+          </summary>
+          <div class="p-4 bg-white border-t border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+            ${h.feedback}
+          </div>
+        </details>
+      `).join("");
+
+      // Préparation du payload Google Sheets
+      appState.finalPayload = {
+        participant: appState.participant,
+        role: appState.role,
+        globalScorePct: globalPct,
+        elapsedFormatted: timeFormatted,
+        axes: axesPct,
+        freePitch: appState.freePitchFull,
+        freeOpenQuestion: appState.freeOpenQuestion,
+        challengesDetail: appState.history.map((h) => `D${h.num}: ${h.earned}/${h.max} (${h.summary})`).join(" | ")
+      };
+
+      // Envoi automatique ou affichage du champ direct si non configuré
+      renderOrSendFinalSheet();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function renderOrSendFinalSheet() {
+      const box = document.getElementById("finalSheetStatusBox");
+
+      if (!appState.sheetUrl) {
+        box.className = "p-4 sm:p-5 rounded-2xl border-2 border-orange-200 bg-orange-50/70 text-slate-900 space-y-3 no-print";
+        box.innerHTML = `
+          <div class="flex items-start gap-2.5">
+            <span class="text-xl">📤</span>
+            <div class="text-xs sm:text-sm">
+              <strong class="block text-orange-950">Envoyer mes résultats sur le Google Sheet du formateur :</strong>
+              <span class="text-orange-900">Collez ci-dessous le lien Google Sheet communiqué par le formateur (ou utilisez les boutons Copier / CSV ci-dessous).</span>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="inlineSheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-orange-300 bg-white font-mono text-xs outline-none focus:border-teal-600" />
+            <button type="button" onclick="saveInlineAndSend()"
+              class="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs sm:text-sm shrink-0 transition">
+              📤 Envoyer mes résultats
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      box.className = "p-4 rounded-2xl border border-slate-200 bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold no-print";
+      box.innerHTML = `⏳ Envoi en cours vers le Google Sheet du formateur...`;
+
+      try {
+        await fetch(appState.sheetUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(appState.finalPayload)
+        });
+        box.className = "p-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print";
+        box.innerHTML = `
+          <div class="text-xs sm:text-sm">
+            <strong>✅ Résultats transmis au Google Sheet du formateur !</strong> Scores des Défis 1–8 et réponses libres de l'Atelier 9 envoyés avec succès.
+          </div>
+          <button type="button" onclick="renderOrSendFinalSheet()"
+            class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0 transition">
+            🔄 Renvoyer au Google Sheet
+          </button>
+        `;
+      } catch (err) {
+        box.className = "p-4 rounded-2xl border-2 border-rose-300 bg-rose-50 text-rose-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print";
+        box.innerHTML = `
+          <div class="text-xs sm:text-sm">
+            <strong>⚠️ Connexion momentanément interrompue :</strong> cliquez sur Renvoyer ou copiez votre bilan en secours.
+          </div>
+          <button type="button" onclick="renderOrSendFinalSheet()"
+            class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold shrink-0">
+            🔄 Renvoyer au Google Sheet
+          </button>
+        `;
+      }
+    }
+
+    function saveInlineAndSend() {
+      const val = document.getElementById("inlineSheetUrlInput").value.trim();
+      if (!val || !val.startsWith("https://")) {
+        notify("Veuillez coller une URL Google Apps Script valide (https://script.google.com/...).", "warn");
+        return;
+      }
+      appState.sheetUrl = val;
+      localStorage.setItem(STORAGE_KEY_SHEET, val);
+      updateSheetIndicators();
+      renderOrSendFinalSheet();
+    }
+
+    /****************************************************************
+     * 8. MODALE FORMATEUR, COPIE PRESSE-PAPIERS & EXPORT CSV
+     ****************************************************************/
+    function openTrainerModal() {
+      const m = document.getElementById("trainerModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      document.getElementById("trainerSheetUrlInput").value = appState.sheetUrl;
+      const baseClean = window.location.href.split("?")[0];
+      const pubInput = document.getElementById("publicBaseUrlInput");
+      if (!pubInput.value && baseClean.startsWith("http")) {
+        pubInput.value = baseClean;
+      }
+      refreshShareLinkAndQR();
+    }
+
+    function closeTrainerModal() {
+      const m = document.getElementById("trainerModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function switchModalTab(num) {
+      [1, 2, 3].forEach((n) => {
+        document.getElementById(`modalTab${n}`).classList.toggle("hidden", n !== num);
+        const btn = document.getElementById(`tabBtn${n}`);
+        btn.className = n === num
+          ? "px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-teal-700 border-t border-x border-slate-200"
+          : "px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900";
+      });
+      if (num === 2) refreshShareLinkAndQR();
+    }
+
+    function saveSheetUrlFromModal() {
+      const val = document.getElementById("trainerSheetUrlInput").value.trim();
+      if (val && !val.startsWith("https://")) {
+        notify("L'URL doit commencer par https://", "warn");
+        return;
+      }
+      appState.sheetUrl = val;
+      if (val) {
+        localStorage.setItem(STORAGE_KEY_SHEET, val);
+        notify("✅ URL Google Apps Script enregistrée !", "success");
+      } else {
+        localStorage.removeItem(STORAGE_KEY_SHEET);
+        notify("URL effacée.", "info");
+      }
+      updateSheetIndicators();
+      refreshShareLinkAndQR();
+    }
+
+    function clearSheetUrl() {
+      document.getElementById("trainerSheetUrlInput").value = "";
+      appState.sheetUrl = "";
+      localStorage.removeItem(STORAGE_KEY_SHEET);
+      updateSheetIndicators();
+      refreshShareLinkAndQR();
+      notify("Liaison Google Sheets réinitialisée.", "info");
+    }
+
+    async function sendTestLineToSheet() {
+      const url = document.getElementById("trainerSheetUrlInput").value.trim() || appState.sheetUrl;
+      const fb = document.getElementById("modalTestFeedback");
+      if (!url) {
+        notify("Collez d'abord votre URL Google Apps Script (/exec).", "warn");
+        return;
+      }
+      appState.sheetUrl = url;
+      localStorage.setItem(STORAGE_KEY_SHEET, url);
+      updateSheetIndicators();
+
+      fb.classList.remove("hidden");
+      fb.className = "p-3 rounded-xl text-xs font-semibold bg-slate-200 text-slate-800";
+      fb.textContent = "⏳ Envoi d'une ligne de test vers votre Google Sheet...";
+
+      const sample = {
+        participant: "TEST FORMATEUR (Vitalia Santé)",
+        role: "Élu·e CSE",
+        globalScorePct: 92,
+        elapsedFormatted: "14:20",
+        axes: { savoir: 95, savoir_faire: 90, savoir_etre: 100, savoir_faire_faire: 85 },
+        freePitch: "Exemple de pitch réunion CSE transmis depuis l'atelier libre non noté.",
+        freeOpenQuestion: "Exemple de question du matin transmise sans jugement.",
+        challengesDetail: "Ligne de vérification technique OK"
+      };
+
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(sample)
+        });
+        fb.className = "p-3 rounded-xl text-xs font-semibold bg-emerald-100 text-emerald-950 border border-emerald-300";
+        fb.textContent = "✅ Ligne de test envoyée ! Ouvrez votre Google Sheet : les 12 colonnes d'en-têtes et la ligne « TEST FORMATEUR » apparaissent.";
+      } catch (e) {
+        fb.className = "p-3 rounded-xl text-xs font-semibold bg-rose-100 text-rose-950 border border-rose-300";
+        fb.textContent = "❌ Impossible de joindre l'URL : vérifiez que le déploiement Web App est bien accessible à « Tout le monde ».";
+      }
+    }
+
+    function refreshShareLinkAndQR() {
+      const rawBase = (document.getElementById("publicBaseUrlInput").value.trim() || window.location.href.split("?")[0]);
+      let fullLink = rawBase;
+      if (appState.sheetUrl) {
+        const sep = rawBase.includes("?") ? "&" : "?";
+        fullLink = `${rawBase}${sep}sheet=${encodeURIComponent(appState.sheetUrl)}`;
+      }
+      document.getElementById("preconnectedLinkOutput").value = fullLink;
+
+      const qrImg = document.getElementById("qrImage");
+      const qrFallback = document.getElementById("qrOfflineFallback");
+      if (fullLink.startsWith("http://") || fullLink.startsWith("https://")) {
+        qrFallback.classList.add("hidden");
+        qrImg.classList.remove("hidden");
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(fullLink)}`;
+      } else {
+        qrImg.classList.add("hidden");
+        qrFallback.classList.remove("hidden");
+      }
+    }
+
+    // Copie compatible iframe via document.execCommand('copy')
+    function copyTextSafe(txt, okMessage) {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+        notify(okMessage || "Copié dans le presse-papiers !", "success");
+      } catch (e) {
+        notify("Sélectionnez le texte manuellement pour le copier.", "warn");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copyInputById(id, msg) {
+      const el = document.getElementById(id);
+      if (el) copyTextSafe(el.value, msg);
+    }
+
+    function copyAppsScript() {
+      const code = document.getElementById("appsScriptPre").innerText;
+      copyTextSafe(code, "📋 Code Google Apps Script copié !");
+    }
+
+    function copySummaryToClipboard() {
+      if (!appState.finalPayload) return;
+      const p = appState.finalPayload;
+      const txt = [
+        `=== BILAN RÉVEIL PRÉVENTION — MISSION VITALIA SANTÉ ===`,
+        `Participant : ${p.participant} (${p.role})`,
+        `Score Défis 1-8 : ${p.globalScorePct} % | Temps : ${p.elapsedFormatted}`,
+        `Savoir : ${p.axes.savoir}% | Savoir-faire : ${p.axes.savoir_faire}% | Savoir-être : ${p.axes.savoir_etre}% | Savoir-faire faire : ${p.axes.savoir_faire_faire}%`,
+        ``,
+        `[Atelier 9 Libre - Non noté] Mon pitch CSE :`,
+        p.freePitch,
+        ``,
+        `[Atelier 9 Libre - Non noté] Action collègues / Question matin :`,
+        p.freeOpenQuestion
+      ].join("\n");
+      copyTextSafe(txt, "📋 Bilan complet copié dans le presse-papiers !");
+    }
+
+    function downloadParticipantCSV() {
+      if (!appState.finalPayload) return;
+      const p = appState.finalPayload;
+      const headers = [
+        "Date/Heure", "Participant", "Profil", "Score Global (%)", "Temps",
+        "Savoir (%)", "Savoir-Faire (%)", "Savoir-Être (%)", "Savoir-Faire Faire (%)",
+        "Pitch CSE (Texte à trous libre - Non noté)",
+        "Action collègues / Question matin (Non noté)",
+        "Détail Défis 1 à 8"
+      ];
+      const row = [
+        new Date().toLocaleString("fr-FR"),
+        p.participant,
+        p.role,
+        p.globalScorePct,
+        p.elapsedFormatted,
+        p.axes.savoir,
+        p.axes.savoir_faire,
+        p.axes.savoir_etre,
+        p.axes.savoir_faire_faire,
+        p.freePitch.replace(/\r?\n/g, " "),
+        p.freeOpenQuestion.replace(/\r?\n/g, " "),
+        p.challengesDetail
+      ];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = "\uFEFF" + headers.map(esc).join(";") + "\n" + row.map(esc).join(";");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `vitalia_reveil_prevention_${p.participant.replace(/[^a-z0-9]/gi, "_").toLowerCase()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      notify("📥 Fichier CSV téléchargé !", "success");
+    }
+
+    function resetForNewParticipant() {
+      document.getElementById("screenResults").classList.add("hidden");
+      document.getElementById("hudTimerChip").classList.add("hidden");
+      document.getElementById("hudTimerChip").classList.remove("flex");
+      document.getElementById("screenWelcome").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function escapeAttr(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>

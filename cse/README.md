@@ -1,21 +1,13 @@
-# Mission CSE : l'Académie SSCT
+# Réveil Prévention – Mission Vitalia Santé
 
-Jeu de formation des élus CSE en santé, sécurité et conditions de travail (5 ateliers, 33 cas, mode Architecte pour le formateur).
+Jeu de révision interactif pour les élus CSE et acteurs de la prévention : 8 défis notés (enjeux, chiffres AT/MP, obligations de l'employeur, délégation, responsabilités civile et pénale, faute inexcusable, acteurs de la prévention, statut du CSE, posture en réunion) et 1 atelier d'expression libre non noté.
 
-- **Version formateur** : `cse/mission-cse-ssct.html` (mode Architecte, export / import JSON).
-- **Version stagiaire** : `cse/mission-cse-ssct-stagiaire.html` (sans mode Architecte, 33 cas d'origine, bilan à copier pour le formateur, sauvegarde séparée de la version formateur).
-- Fichiers autonomes : React et Tailwind compilés à l'intérieur, aucune dépendance externe.
-- **Code source** : `cse/src/App.jsx`.
-- Les cas ajoutés dans le mode Architecte et la progression sont sauvegardés dans le navigateur de l'appareil (pas sur un serveur). Pour réutiliser un pack de cas, passez par l'export / import JSON.
+- **Jeu** : `cse/reveil-prevention-vitalia.html` (fichier unique ; Tailwind CSS et la police Inter sont chargés depuis Internet).
+- **Anciennes adresses** : `cse/mission-cse-ssct.html` et `cse/mission-cse-ssct-stagiaire.html` redirigent vers ce jeu, en conservant les paramètres de l'adresse (`?sheet=...`). L'ancien jeu « Mission CSE : l'Académie SSCT » reste consultable dans l'historique Git.
 
-## Regénérer le fichier HTML après modification du source
+## Collecte des résultats dans Google Sheets
 
-```bash
-npm i react@18 react-dom@18 lucide-react esbuild tailwindcss@3
-# main.jsx : import App from './App.jsx'; createRoot(document.getElementById('root')).render(<App />)
-npx esbuild main.jsx --bundle --minify --format=iife --jsx=automatic --define:process.env.NODE_ENV='"production"' --outfile=out.js
-# version stagiaire : ajouter --define:__TRAINEE__=true
-npx tailwindcss -c tailwind.config.js -i in.css -o out.css --minify   # content: ['./App.jsx']
-```
-
-Puis intégrer `out.css` dans une balise `<style>` et `out.js` dans une balise `<script>` placée après `<div id="root"></div>`.
+1. Dans le Google Sheet de collecte : **Extensions > Apps Script**, coller le script fourni dans le jeu (bouton **Formateur & Sheets**, onglet 1, « Copier le script »), enregistrer.
+2. **Déployer > Nouveau déploiement > Application Web** ; exécuter en tant que : Moi ; accès : Tout le monde. Copier l'URL `.../exec`.
+3. Dans le jeu, onglet 1 : coller l'URL, **Enregistrer**, puis **Envoyer une ligne de test**.
+4. Onglet 2 : récupérer le lien stagiaires pré-connecté (`?sheet=...`) et son QR code.
