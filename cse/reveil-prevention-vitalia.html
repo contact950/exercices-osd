@@ -376,6 +376,13 @@
         <h2 class="text-lg font-extrabold text-slate-900 mb-4">📚 Mémo des 8 défis &amp; repères clés à retenir</h2>
         <div id="recapList" class="space-y-3"></div>
       </div>
+
+      <!-- Corrigé & aide au débriefing : affiché seulement une fois le parcours terminé -->
+      <div class="bg-white surface-card rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <h2 class="text-lg font-extrabold text-slate-900 mb-1">✅ Corrigé &amp; points clés pour le débriefing</h2>
+        <p class="text-xs text-slate-500 mb-4">Disponible une fois le parcours terminé, pour préparer nos échanges.</p>
+        <div id="resCorrigeBody" class="space-y-3 text-xs sm:text-sm"></div>
+      </div>
     </section>
   </main>
 
@@ -407,7 +414,7 @@
           2. QR Code &amp; Lien Stagiaires
         </button>
         <button type="button" id="tabBtn3" onclick="switchModalTab(3)"
-          class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900">
+          class="hidden px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900">
           3. Corrigé &amp; Aide au débriefing
         </button>
       </div>
@@ -1001,8 +1008,21 @@
       freeOpenQuestion: "",
 
       // Payload final pour Google Sheets
-      finalPayload: null
+      finalPayload: null,
+
+      // Corrigé visible seulement à la fin du parcours (ou avec ?formateur=1)
+      corrigeUnlocked: false,
+      trainerMode: false
     };
+
+    function setCorrigeAccess(unlocked) {
+      appState.corrigeUnlocked = unlocked;
+      const open = unlocked || appState.trainerMode;
+      document.getElementById("tabBtn3").classList.toggle("hidden", !open);
+      if (!open && !document.getElementById("modalTab3").classList.contains("hidden")) {
+        switchModalTab(1);
+      }
+    }
 
     /****************************************************************
      * 3. INITIALISATION & PARAMÈTRE URL ?sheet=...
@@ -1018,6 +1038,11 @@
         localStorage.setItem(STORAGE_KEY_SHEET, appState.sheetUrl);
       } else if (savedSheet) {
         appState.sheetUrl = savedSheet.trim();
+      }
+
+      if (params.get("formateur") === "1") {
+        appState.trainerMode = true;
+        setCorrigeAccess(false);
       }
 
       if (localStorage.getItem(STORAGE_KEY_XL) === "1") {
@@ -1098,6 +1123,7 @@
 
       appState.participant = nameVal;
       appState.role = roleVal;
+      setCorrigeAccess(false);
       appState.currentIdx = 0;
       appState.earnedPoints = 0;
       appState.history = [];
@@ -2028,6 +2054,10 @@
         `;
       });
 
+      // Corrigé : copié depuis l'onglet 3 et déverrouillé maintenant que le parcours est terminé
+      document.getElementById("resCorrigeBody").innerHTML = document.getElementById("modalTab3").innerHTML;
+      setCorrigeAccess(true);
+
       // Pitch libre du Défi 9
       document.getElementById("resPitchSentence").textContent = appState.freePitchFull || "—";
       document.getElementById("resOpenQuestionText").textContent = appState.freeOpenQuestion || "—";
@@ -2157,12 +2187,14 @@
     }
 
     function switchModalTab(num) {
+      if (num === 3 && !appState.corrigeUnlocked && !appState.trainerMode) return;
       [1, 2, 3].forEach((n) => {
         document.getElementById(`modalTab${n}`).classList.toggle("hidden", n !== num);
         const btn = document.getElementById(`tabBtn${n}`);
         btn.className = n === num
           ? "px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-teal-700 border-t border-x border-slate-200"
           : "px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900";
+        if (n === 3 && !appState.corrigeUnlocked && !appState.trainerMode) btn.classList.add("hidden");
       });
       if (num === 2) refreshShareLinkAndQR();
     }
@@ -2341,6 +2373,7 @@
     }
 
     function resetForNewParticipant() {
+      setCorrigeAccess(false);
       document.getElementById("screenResults").classList.add("hidden");
       document.getElementById("hudTimerChip").classList.add("hidden");
       document.getElementById("hudTimerChip").classList.remove("flex");
